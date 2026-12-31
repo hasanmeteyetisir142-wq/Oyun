@@ -6,6 +6,10 @@ var players: Dictionary = {}
 var world_root: Node3D
 var status_label: Label
 var address_input: LineEdit
+var world_environment: Environment
+var sun_light: DirectionalLight3D
+var tree_nodes: Array[Node3D] = []
+var graphics_option: OptionButton
 
 func _ready() -> void:
 	_build_world()
@@ -20,6 +24,7 @@ func _build_world() -> void:
 	add_child(world_root)
 	var env := WorldEnvironment.new()
 	var environment := Environment.new()
+	world_environment = environment
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
@@ -38,6 +43,7 @@ func _build_world() -> void:
 	env.environment = environment
 	add_child(env)
 	var sun := DirectionalLight3D.new()
+	sun_light = sun
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_energy = 1.35
 	sun.shadow_enabled = true
@@ -120,6 +126,7 @@ func _make_tree(pos: Vector3, scale_factor: float, rng: RandomNumberGenerator) -
 	tree.position = pos
 	tree.scale = Vector3.ONE * scale_factor
 	world_root.add_child(tree)
+	tree_nodes.append(tree)
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
 	trunk_mesh.top_radius = 0.20
@@ -244,6 +251,17 @@ func _build_ui() -> void:
 	join_button.custom_minimum_size.y = 38
 	join_button.pressed.connect(_join_game)
 	col.add_child(join_button)
+	var graphics_label := Label.new()
+	graphics_label.text = "GRAFİK KALİTESİ"
+	graphics_label.add_theme_font_size_override("font_size", 11)
+	col.add_child(graphics_label)
+	graphics_option = OptionButton.new()
+	graphics_option.add_item("Düşük • Performans")
+	graphics_option.add_item("Orta • Dengeli")
+	graphics_option.add_item("Yüksek • Görsellik")
+	graphics_option.selected = 1
+	graphics_option.item_selected.connect(_apply_graphics)
+	col.add_child(graphics_option)
 	status_label = Label.new()
 	status_label.text = "Dünya hazır • Tek başına keşfedebilirsin"
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -254,6 +272,21 @@ func _build_ui() -> void:
 	help.add_theme_font_size_override("font_size", 11)
 	help.add_theme_color_override("font_color", Color(0.75, 0.79, 0.82))
 	col.add_child(help)
+
+func _apply_graphics(index: int) -> void:
+	var low := index == 0
+	var high := index == 2
+	if sun_light:
+		sun_light.shadow_enabled = not low
+		sun_light.directional_shadow_max_distance = 55.0 if low else (100.0 if not high else 160.0)
+	if world_environment:
+		world_environment.fog_enabled = not low
+		world_environment.ambient_light_energy = 0.85 if low else (0.75 if not high else 1.0)
+	var visible_tree_count := 85 if low else (165 if not high else tree_nodes.size())
+	for i in range(tree_nodes.size()):
+		tree_nodes[i].visible = i < visible_tree_count
+	if status_label:
+		status_label.text = "Grafik ayarı: " + ["Düşük • Performans", "Orta • Dengeli", "Yüksek • Görsellik"][index]
 
 func _host_game() -> void:
 	var peer := ENetMultiplayerPeer.new()

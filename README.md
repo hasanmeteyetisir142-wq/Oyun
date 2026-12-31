@@ -1,32 +1,25 @@
-# NOVARA — Pre-Alpha 0.1
+# NOVARA — Pre-Alpha 0.2
 
-A stylized hybrid open-world multiplayer PC game prototype made with Godot 4.
+A stylized hybrid open-world multiplayer PC prototype with rolling terrain, village, forest, lake, glowing crystals and voxel-style building.
 
-## Current prototype
-- Procedurally generated rolling terrain and forest.
-- Third-person player controller.
-- Place and remove simple blocks.
-- ENet host/join foundation for LAN testing.
+## Play
+Download the Windows build from the Actions tab:
+1. Open the latest successful "Build NOVARA for Windows" workflow run.
+2. Download the NOVARA-Windows-x64 artifact.
+3. Extract the ZIP and run NOVARA.exe.
 
-## Run
-1. Install Godot 4.3 or newer.
-2. Open this folder with Godot.
-3. Press F6/F5 or select **Run Project**.
+No local Godot installation or editor steps are required.
 
 ## Controls
-- WASD: Move
-- Space: Jump
-- Mouse: Look around
-- Left click: Place a block
-- Right click: Remove a player-placed block
-- Middle click: Capture mouse
-- Escape: Release mouse
+- WASD: move
+- Space: jump
+- Mouse: look
+- Left click: place a block
+- Right click: remove a placed block
+- Middle click: capture mouse
+- Escape: release mouse
 
-## Multiplayer
-Choose **Dünya oluştur (Host)** on one computer. On another computer on the same network, enter the host computer's local IP address and choose **Dünyaya katıl**. Port 2456 must be reachable. This is an early LAN prototype, not yet a public matchmaking service.
+## Multiplayer prototype
+One player selects "Yeni dünya oluştur". Other players enter the host's reachable IP and select "Arkadaşının dünyasına katıl". The game uses ENet UDP port 2456. LAN testing is supported; internet play may require router port forwarding or a hosted dedicated server. This is not yet matchmaking.
 
-## Next milestones
-- Reliable multiplayer spawning and replicated building.
-- Better character model and animation.
-- Inventory, crafting, resources and save files.
-- Original fantasy regions, quests and abilities.
+GitHub Actions downloads Godot 4.3 and exports the Windows x64 executable automatically on each push to main.

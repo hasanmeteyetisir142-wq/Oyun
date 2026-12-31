@@ -27,25 +27,35 @@ jobs:
       - name: Import project
         shell: pwsh
         run: '& "$env:GODOT_EXE" --headless --editor --path . --quit'
-      - name: Export Windows executable
+      - name: Export Windows 64-bit
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path build | Out-Null
-          & "$env:GODOT_EXE" --headless --editor --path . --export-release "Windows Desktop" "$PWD/build/NOVARA.exe" 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\novara-export.log"
+          & "$env:GODOT_EXE" --headless --editor --path . --export-release "Windows Desktop" "$PWD/build/NOVARA.exe" 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\novara-export-64.log"
           if (!(Test-Path "build/NOVARA.exe")) {
-            Write-Host "---- Godot export log ----"
-            Get-Content "$env:RUNNER_TEMP\novara-export.log" -Tail 160
-            throw "Godot did not create NOVARA.exe. See export log above."
+            Get-Content "$env:RUNNER_TEMP\novara-export-64.log" -Tail 160
+            throw "Godot did not create the 64-bit NOVARA.exe."
           }
-          Get-Item "build/NOVARA.exe" | Format-List FullName,Length
-      - name: Package Windows build
+      - name: Export Windows 32-bit
         shell: pwsh
-        run: Compress-Archive -Path build/NOVARA.exe -DestinationPath build/NOVARA-Windows-x64.zip -Force
-      - name: Upload Windows build
+        run: |
+          & "$env:GODOT_EXE" --headless --editor --path . --export-release "Windows Desktop 32-bit" "$PWD/build/NOVARA-32bit.exe" 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\novara-export-32.log"
+          if (!(Test-Path "build/NOVARA-32bit.exe")) {
+            Get-Content "$env:RUNNER_TEMP\novara-export-32.log" -Tail 160
+            throw "Godot did not create the 32-bit NOVARA executable. Check x86_32 export template availability."
+          }
+      - name: Package Windows builds
+        shell: pwsh
+        run: |
+          Compress-Archive -Path build/NOVARA.exe -DestinationPath build/NOVARA-Windows-x64.zip -Force
+          Compress-Archive -Path build/NOVARA-32bit.exe -DestinationPath build/NOVARA-Windows-x86-32bit.zip -Force
+      - name: Upload Windows builds
         uses: actions/upload-artifact@v4
         with:
-          name: NOVARA-Windows-x64
-          path: build/NOVARA-Windows-x64.zip
+          name: NOVARA-Windows-32-and-64-bit
+          path: |
+            build/NOVARA-Windows-x64.zip
+            build/NOVARA-Windows-x86-32bit.zip
           if-no-files-found: error
           retention-days: 30
       - name: Publish downloadable release
@@ -53,5 +63,7 @@ jobs:
         with:
           tag_name: novara-prealpha-${{ github.run_number }}
           name: NOVARA Pre-Alpha build ${{ github.run_number }}
-          files: build/NOVARA-Windows-x64.zip
+          files: |
+            build/NOVARA-Windows-x64.zip
+            build/NOVARA-Windows-x86-32bit.zip
           generate_release_notes: true

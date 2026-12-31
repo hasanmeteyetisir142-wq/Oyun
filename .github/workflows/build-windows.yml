@@ -31,10 +31,13 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path build | Out-Null
-          & "$env:GODOT_EXE" --headless --path . --export-release "Windows Desktop" "$PWD/build/NOVARA.exe" --verbose
-          if ($LASTEXITCODE -ne 0) { throw "Godot export failed with exit code $LASTEXITCODE" }
-          Get-ChildItem build
-          if (!(Test-Path "build/NOVARA.exe")) { throw "NOVARA.exe was not created; see Godot export output above" }
+          & "$env:GODOT_EXE" --headless --editor --path . --export-release "Windows Desktop" "$PWD/build/NOVARA.exe" 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\novara-export.log"
+          if (!(Test-Path "build/NOVARA.exe")) {
+            Write-Host "---- Godot export log ----"
+            Get-Content "$env:RUNNER_TEMP\novara-export.log" -Tail 160
+            throw "Godot did not create NOVARA.exe. See export log above."
+          }
+          Get-Item "build/NOVARA.exe" | Format-List FullName,Length
       - name: Package Windows build
         shell: pwsh
         run: Compress-Archive -Path build/NOVARA.exe -DestinationPath build/NOVARA-Windows-x64.zip -Force

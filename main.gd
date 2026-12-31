@@ -59,14 +59,7 @@ func _make_terrain() -> void:
 	mat.roughness = 1.0
 	terrain.material_override = mat
 	world_root.add_child(terrain)
-	var body := StaticBody3D.new()
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(200, 1.5, 200)
-	shape.shape = box
-	shape.position.y = -1.2
-	body.add_child(shape)
-	world_root.add_child(body)
+	terrain.create_trimesh_collision()
 
 func _height(x: float, z: float) -> float:
 	var hills := sin(x * 0.045) * 2.2 + cos(z * 0.052) * 1.8

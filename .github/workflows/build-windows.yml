@@ -1,0 +1,44 @@
+name: Build NOVARA for Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download Godot 4.3
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          cd "$RUNNER_TEMP/godot"
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          unzip -q Godot_v4.3-stable_export_templates.tpz -d templates
+          cp -r templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+      - name: Import project
+        run: "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --editor --path . --quit
+      - name: Export Windows executable
+        run: |
+          mkdir -p build
+          "$RUNNER_TEMP/godot/Godot_v4.3-stable_linux.x86_64" --headless --path . --export-release "Windows Desktop" build/NOVARA.exe
+      - name: Package game
+        run: |
+          cd build
+          zip -9 NOVARA-Windows-x64.zip NOVARA.exe
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVARA-Windows-x64
+          path: build/NOVARA-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30

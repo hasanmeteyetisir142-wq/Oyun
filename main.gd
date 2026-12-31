@@ -177,6 +177,10 @@ func _join_game() -> void:
 		status_label.text = "Bağlantı başlatılamadı: " + error_string(error)
 		return
 	multiplayer.multiplayer_peer = peer
+	# Remove the temporary offline player; the server assigns the real peer ID.
+	for old_player in players.values():
+		old_player.queue_free()
+	players.clear()
 	status_label.text = "Sunucuya bağlanılıyor..."
 
 func _on_peer_connected(id: int) -> void:

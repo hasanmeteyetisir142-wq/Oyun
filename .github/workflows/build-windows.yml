@@ -31,8 +31,10 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path build | Out-Null
-          & "$env:GODOT_EXE" --headless --path . --export-release "Windows Desktop" build/NOVARA.exe
-          if (!(Test-Path "build/NOVARA.exe")) { throw "NOVARA.exe was not created" }
+          & "$env:GODOT_EXE" --headless --path . --export-release "Windows Desktop" "$PWD/build/NOVARA.exe" --verbose
+          if ($LASTEXITCODE -ne 0) { throw "Godot export failed with exit code $LASTEXITCODE" }
+          Get-ChildItem build
+          if (!(Test-Path "build/NOVARA.exe")) { throw "NOVARA.exe was not created; see Godot export output above" }
       - name: Package Windows build
         shell: pwsh
         run: Compress-Archive -Path build/NOVARA.exe -DestinationPath build/NOVARA-Windows-x64.zip -Force

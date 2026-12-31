@@ -1,5 +1,4 @@
 extends CharacterBody3D
-
 var local_control := true
 var gravity := 22.0
 var speed := 7.5
@@ -13,6 +12,7 @@ var remote_yaw := 0.0
 
 func _ready() -> void:
 	_build_character()
+	remote_target = global_position
 	if local_control:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -24,7 +24,8 @@ func _build_character() -> void:
 	visual.mesh = capsule
 	visual.position.y = 0.9
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.30, 0.68, 0.92) if local_control else Color(0.95, 0.62, 0.25)
+	material.albedo_color = Color(0.24, 0.68, 0.94) if local_control else Color(0.96, 0.59, 0.27)
+	material.roughness = 0.55
 	visual.material_override = material
 	add_child(visual)
 	var collision := CollisionShape3D.new()
@@ -39,9 +40,9 @@ func _build_character() -> void:
 		camera_pivot.position = Vector3(0, 1.45, 0)
 		add_child(camera_pivot)
 		camera = Camera3D.new()
-		camera.position = Vector3(0, 2.0, 6.0)
+		camera.position = Vector3(0, 2.1, 6.3)
 		camera.current = true
-		camera.fov = 75.0
+		camera.fov = 74.0
 		camera_pivot.add_child(camera)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -68,20 +69,19 @@ func _physics_process(delta: float) -> void:
 		return
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	else:
-		if Input.is_action_just_pressed("ui_accept"):
-			velocity.y = jump_velocity
+	elif Input.is_key_pressed(KEY_SPACE):
+		velocity.y = jump_velocity
 	var input_dir := Vector2(
 		float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
 		float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))
 	).normalized()
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-	if direction:
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
+	if direction.length() > 0.01:
+		velocity.x = move_toward(velocity.x, direction.x * speed, speed * 9.0 * delta)
+		velocity.z = move_toward(velocity.z, direction.z * speed, speed * 9.0 * delta)
 	else:
-		velocity.x = move_toward(velocity.x, 0, speed * 8 * delta)
-		velocity.z = move_toward(velocity.z, 0, speed * 8 * delta)
+		velocity.x = move_toward(velocity.x, 0.0, speed * 8.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, speed * 8.0 * delta)
 	move_and_slide()
 	sync_timer += delta
 	if sync_timer >= 0.05 and multiplayer.multiplayer_peer != null and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
@@ -103,7 +103,9 @@ func _place_block() -> void:
 	var place_pos := Vector3(round(to.x), round(to.y), round(to.z))
 	if not hit.is_empty():
 		place_pos = (hit.position + hit.normal * 0.51).snapped(Vector3.ONE)
-	_create_block(place_pos)
+	var scene := get_tree().current_scene
+	if scene.has_method("request_place_block"):
+		scene.request_place_block(place_pos)
 
 func _remove_block() -> void:
 	var from := camera.global_position
@@ -115,23 +117,6 @@ func _remove_block() -> void:
 		return
 	var collider = hit.collider
 	if collider is StaticBody3D and collider.is_in_group("player_blocks"):
-		collider.queue_free()
-
-func _create_block(pos: Vector3) -> void:
-	var block := StaticBody3D.new()
-	block.add_to_group("player_blocks")
-	block.position = pos
-	var mesh_instance := MeshInstance3D.new()
-	var box_mesh := BoxMesh.new()
-	box_mesh.size = Vector3.ONE
-	mesh_instance.mesh = box_mesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.58, 0.43, 0.28)
-	mesh_instance.material_override = mat
-	block.add_child(mesh_instance)
-	var collision := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3.ONE
-	collision.shape = box
-	block.add_child(collision)
-	get_tree().current_scene.add_child(block)
+		var scene := get_tree().current_scene
+		if scene.has_method("request_remove_block"):
+			scene.request_remove_block(collider.global_position)

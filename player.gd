@@ -86,7 +86,7 @@ func _physics_process(delta: float) -> void:
 	sync_timer += delta
 	if sync_timer >= 0.05 and multiplayer.multiplayer_peer != null and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		sync_timer = 0.0
-		rpc_unreliable("sync_pose", global_position, rotation.y)
+		rpc("sync_pose", global_position, rotation.y)
 
 @rpc("any_peer", "unreliable")
 func sync_pose(pos: Vector3, yaw: float) -> void:

@@ -46,7 +46,7 @@ func _build_world() -> void:
 	sun_light = sun
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_energy = 1.35
-	sun.shadow_enabled = true
+	sun.shadow_enabled = false
 	sun.directional_shadow_max_distance = 100.0
 	add_child(sun)
 	_make_terrain()
@@ -64,8 +64,8 @@ func _height(x: float, z: float) -> float:
 func _make_terrain() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var size := 100
-	var step := 2.0
+	var size := 50
+	var step := 4.0
 	for z in range(size):
 		for x in range(size):
 			var x0 := (float(x) - size / 2.0) * step
@@ -83,6 +83,7 @@ func _make_terrain() -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 1.0
 	terrain.material_override = mat
+	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world_root.add_child(terrain)
 	terrain.create_trimesh_collision()
 
@@ -114,7 +115,7 @@ func _make_lake() -> void:
 func _make_forest() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9137
-	for i in range(240):
+	for i in range(90):
 		var x := rng.randf_range(-88, 88)
 		var z := rng.randf_range(-88, 88)
 		if Vector2(x, z).length() < 18 or (x > 8 and x < 47 and z < -8 and z > -39):
@@ -137,6 +138,7 @@ func _make_tree(pos: Vector3, scale_factor: float, rng: RandomNumberGenerator) -
 	var bark := StandardMaterial3D.new()
 	bark.albedo_color = Color(0.29, 0.17, 0.10)
 	trunk.material_override = bark
+	trunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tree.add_child(trunk)
 	for j in range(3):
 		var crown := MeshInstance3D.new()
@@ -149,6 +151,7 @@ func _make_tree(pos: Vector3, scale_factor: float, rng: RandomNumberGenerator) -
 		leaves.albedo_color = Color(0.10 + rng.randf() * 0.08, 0.29 + rng.randf() * 0.12, 0.19)
 		leaves.roughness = 0.92
 		crown.material_override = leaves
+		crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		tree.add_child(crown)
 
 func _make_village() -> void:
@@ -282,7 +285,7 @@ func _apply_graphics(index: int) -> void:
 	if world_environment:
 		world_environment.fog_enabled = not low
 		world_environment.ambient_light_energy = 0.85 if low else (0.75 if not high else 1.0)
-	var visible_tree_count := 85 if low else (165 if not high else tree_nodes.size())
+	var visible_tree_count := 45 if low else (70 if not high else tree_nodes.size())
 	for i in range(tree_nodes.size()):
 		tree_nodes[i].visible = i < visible_tree_count
 	if status_label:

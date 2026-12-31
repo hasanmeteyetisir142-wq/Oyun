@@ -1,9 +1,0 @@
-{
-  "name": "egg-expedition",
-  "version": "0.1.0",
-  "description": "3D cooperative egg laboratory game prototype",
-  "main": "main.js",
-  "scripts": { "start": "electron .", "dist": "electron-builder --win nsis --publish never" },
-  "devDependencies": { "electron": "^33.2.1", "electron-builder": "^25.1.8" },
-  "build": { "appId": "com.hasankod.eggexpedition", "productName": "Egg Expedition", "files": ["index.html", "main.js", "preload.js", "package.json"], "win": { "target": "nsis" }, "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true } }
-}

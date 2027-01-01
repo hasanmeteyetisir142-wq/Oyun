@@ -133,6 +133,39 @@ func _build_model() -> void:
 	var sash := _part(model, _capsule(0.045, 0.72), power, Vector3(0.22, 1.10, 0.22))
 	sash.rotation.z = -0.55
 	_part(model, _capsule(0.31, 0.10), Color(0.12, 0.14, 0.20), Vector3(0, 0.76, 0))
+	# Daha ayrintili anime-fantastik kiyafet ve yuz detaylari
+	var face_shadow := _part(model, SphereMesh.new(), skin.darkened(0.08), Vector3(0, 2.00, -0.31))
+	face_shadow.scale = Vector3(0.23, 0.13, 0.07)
+	var nose := _part(model, SphereMesh.new(), skin.darkened(0.12), Vector3(0, 2.10, -0.39))
+	nose.scale = Vector3(0.035, 0.055, 0.035)
+	var mouth := _part(model, _capsule(0.012, 0.07), Color(0.38, 0.12, 0.15), Vector3(0, 2.00, -0.385))
+	mouth.rotation.z = PI / 2.0
+	for side in [-1.0, 1.0]:
+		var ear := _part(model, SphereMesh.new(), skin, Vector3(side * 0.42, 2.13, 0))
+		ear.scale = Vector3(0.09, 0.14, 0.07)
+		var cuff := _part(model, SphereMesh.new(), power, Vector3(side * 0.43, 2.08, -0.015))
+		cuff.scale = Vector3(0.055, 0.07, 0.055)
+		var glove := _part(model, _capsule(0.12, 0.24), Color(0.10, 0.12, 0.18), Vector3(side * 0.40, 0.91, 0.02))
+		glove.rotation.z = side * 0.12
+		var knee := _part(model, SphereMesh.new(), power.darkened(0.25), Vector3(side * 0.16, 0.40, -0.12))
+		knee.scale = Vector3(0.15, 0.13, 0.10)
+	# Bel kemeri, tokasi ve omuz zirhi
+	_part(model, _capsule(0.32, 0.10), Color(0.10, 0.075, 0.055), Vector3(0, 0.91, 0))
+	var buckle := _part(model, SphereMesh.new(), Color(0.95, 0.72, 0.30), Vector3(0, 0.91, -0.245))
+	buckle.scale = Vector3(0.10, 0.10, 0.045)
+	for side in [-1.0, 1.0]:
+		var pauldron := _part(model, SphereMesh.new(), cloth.lightened(0.22), Vector3(side * 0.39, 1.48, 0))
+		pauldron.scale = Vector3(0.23, 0.16, 0.24)
+		var trim := _part(model, _capsule(0.025, 0.30), Color(0.92, 0.72, 0.36), Vector3(side * 0.40, 1.48, -0.17))
+		trim.rotation.z = side * 0.35
+	# Katmanli etek/ceket panelleri
+	for i in range(5):
+		var angle := TAU * float(i) / 5.0
+		var panel := _part(model, _capsule(0.10, 0.48), cloth.darkened(0.12), Vector3(sin(angle) * 0.25, 0.61, cos(angle) * 0.22))
+		panel.rotation.z = sin(angle) * 0.22
+		var hem := _part(model, SphereMesh.new(), power.darkened(0.15), Vector3(sin(angle) * 0.25, 0.39, cos(angle) * 0.22))
+		hem.scale = Vector3(0.07, 0.06, 0.07)
+
 	for side in [-1.0, 1.0]:
 		var shoulder := _part(model, SphereMesh.new(), power, Vector3(side * 0.34, 1.42, 0))
 		shoulder.scale = Vector3(0.19, 0.16, 0.20)

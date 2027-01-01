@@ -1,4 +1,7 @@
 extends CharacterBody3D
+signal defeated
+var variant := 0
+var was_defeated := false
 
 var target: CharacterBody3D
 var hp := 100.0
@@ -22,10 +25,14 @@ func _ready() -> void:
 	col.position.y = 1.25
 	add_child(col)
 
-	shell_mat = _mat(Color(0.10, 0.075, 0.13), 0.48, 0.38)
-	glow_mat = _mat(Color(1.0, 0.16, 0.035), 0.25, 0.1)
+	var shell_colors := [Color(0.10, 0.075, 0.13), Color(0.055, 0.16, 0.19), Color(0.18, 0.075, 0.045), Color(0.12, 0.12, 0.16)]
+	var glow_colors := [Color(1.0, 0.16, 0.035), Color(0.05, 0.85, 1.0), Color(1.0, 0.48, 0.04), Color(0.65, 0.25, 1.0)]
+	var shell_color: Color = shell_colors[clampi(variant, 0, 3)]
+	var glow_color: Color = glow_colors[clampi(variant, 0, 3)]
+	shell_mat = _mat(shell_color, 0.48, 0.38)
+	glow_mat = _mat(glow_color, 0.25, 0.1)
 	glow_mat.emission_enabled = true
-	glow_mat.emission = Color(1.0, 0.08, 0.01)
+	glow_mat.emission = glow_color
 	glow_mat.emission_energy_multiplier = 1.8
 	var dark := _mat(Color(0.025, 0.018, 0.04), 0.5, 0.25)
 
@@ -142,10 +149,14 @@ func take_hit(damage: float, from: Vector3) -> void:
 	push.y = 0.0
 	velocity = push.normalized() * 5.0
 	if hp <= 0.0:
+		if not was_defeated:
+			was_defeated = true
+			defeated.emit()
 		visible = false
 		collision_layer = 0
 		await get_tree().create_timer(4.0).timeout
 		hp = 100.0
+		was_defeated = false
 		position = home
 		velocity = Vector3.ZERO
 		collision_layer = 1

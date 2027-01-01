@@ -8,6 +8,8 @@ var quest_label: Label
 var defeated_count := 0
 var explored_outer := false
 var explored_ridge := false
+var explored_south := false
+var explored_east := false
 var hud: Label
 var bars: Array[ProgressBar] = []
 var minimap: Control
@@ -20,6 +22,7 @@ func _ready() -> void:
 	var water := _mesh(PlaneMesh.new(), _pbr(Color(0.06, 0.25, 0.32), 0.04, 6.0), Vector3(70, -1.2, -70))
 	water.scale = Vector3(48, 1, 48)
 	_scatter()
+	_landmarks()
 	player = PlayerScript.new()
 	player.position = Vector3(0, height(0, 0) + 1.0, 0)
 	add_child(player)
@@ -85,7 +88,7 @@ func _sky_and_light() -> void:
 func _terrain() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 300
+	var n := 420
 	for z in range(n + 1):
 		for x in range(n + 1):
 			var px := float(x - n / 2)
@@ -108,10 +111,10 @@ func _scatter() -> void:
 	var rock := _pbr(Color(0.42, 0.40, 0.38), 0.85, 2.0)
 	var bark := _pbr(Color(0.32, 0.20, 0.12), 0.9, 3.0)
 	var leaf := _pbr(Color(0.14, 0.34, 0.15), 0.8, 4.0)
-	for i in range(520):
-		var x := rng.randf_range(-142, 142)
-		var z := rng.randf_range(-55, 55)
-		if Vector2(x, z).length() < 16:
+	for i in range(1050):
+		var x := rng.randf_range(-202, 202)
+		var z := rng.randf_range(-202, 202)
+		if Vector2(x, z).length() < 22:
 			continue
 		var pos := Vector3(x, height(x, z), z)
 		if i % 3 == 0:
@@ -127,6 +130,35 @@ func _scatter() -> void:
 			for j in range(4):
 				var crown := _mesh(SphereMesh.new(), leaf, pos + Vector3(rng.randf_range(-1, 1), 3.8 + j * 0.6, rng.randf_range(-1, 1)))
 				crown.scale = Vector3.ONE * rng.randf_range(1.8, 2.8)
+
+func _landmarks() -> void:
+	var stone := _pbr(Color(0.34, 0.36, 0.39), 0.88, 2.0)
+	var gold := _pbr(Color(0.72, 0.48, 0.16), 0.42, 1.0)
+	var crystal := _pbr(Color(0.12, 0.72, 0.92), 0.22, 1.0)
+	crystal.emission_enabled = true
+	crystal.emission = Color(0.05, 0.35, 0.65)
+	crystal.emission_energy_multiplier = 1.4
+	var sites := [Vector3(-150, 0, -150), Vector3(155, 0, -135), Vector3(-155, 0, 155), Vector3(150, 0, 150)]
+	for p0 in sites:
+		var p: Vector3 = p0
+		p.y = height(p.x, p.z)
+		for j in range(8):
+			var a := TAU * float(j) / 8.0
+			var pillar := _mesh(CylinderMesh.new(), stone, p + Vector3(cos(a) * 7.0, 2.0, sin(a) * 7.0))
+			pillar.scale = Vector3(0.75, 1.8, 0.75)
+			var cap := _mesh(BoxMesh.new(), gold, p + Vector3(cos(a) * 7.0, 4.0, sin(a) * 7.0))
+			cap.scale = Vector3(1.1, 0.25, 1.1)
+		var core := _mesh(CylinderMesh.new(), crystal, p + Vector3(0, 2.0, 0))
+		core.scale = Vector3(0.9, 2.8, 0.9)
+		var ring := _mesh(TorusMesh.new(), gold, p + Vector3(0, 0.35, 0))
+		ring.scale = Vector3(5.5, 5.5, 5.5)
+	var village := Vector3(0, height(0, -42), -42)
+	for i in range(5):
+		var angle := TAU * float(i) / 5.0
+		var house := _mesh(BoxMesh.new(), stone, village + Vector3(cos(angle) * 13.0, 1.4, sin(angle) * 13.0))
+		house.scale = Vector3(4.0, 2.8, 4.0)
+		var roof := _mesh(PrismMesh.new(), gold, village + Vector3(cos(angle) * 13.0, 4.0, sin(angle) * 13.0))
+		roof.scale = Vector3(4.6, 1.5, 4.6)
 
 func _hud() -> void:
 	var layer := CanvasLayer.new()
@@ -157,7 +189,8 @@ func _hud() -> void:
 	_party_ui(layer)
 	_quest_ui(layer)
 	minimap = Control.new()
-	minimap.position = Vector2(1420, 20)
+	minimap.position = Vector2(1400, 20)
+	minimap.custom_minimum_size = Vector2(180, 180)
 	minimap.draw.connect(_draw_map)
 	layer.add_child(minimap)
 
@@ -232,9 +265,12 @@ func _draw_map() -> void:
 	var c := Vector2(80, 80)
 	minimap.draw_circle(c, 80, Color(0, 0, 0, 0.5))
 	minimap.draw_circle(c, 5, Color.WHITE)
-	var d := enemy.global_position - player.global_position
-	if enemy.visible:
-		minimap.draw_circle(c + (Vector2(d.x, d.z) * 3.0).limit_length(74), 6, Color.RED)
+	for mob in enemies:
+		if is_instance_valid(mob) and mob.visible:
+			var d := mob.global_position - player.global_position
+			minimap.draw_circle(c + (Vector2(d.x, d.z) * 0.30).limit_length(72), 3.5, Color(1.0, 0.25, 0.16))
+	for mark in [Vector2(-150, -150), Vector2(155, -135), Vector2(-155, 155), Vector2(150, 150)]:
+		minimap.draw_circle(c + mark * 0.30, 4.0, Color(0.2, 0.85, 1.0))
 
 func _process(_delta: float) -> void:
 	var enemy_hp: float = float(enemy.get("hp")) if is_instance_valid(enemy) else 0.0
@@ -248,7 +284,7 @@ func _process(_delta: float) -> void:
 	_update_quests()
 
 func _spawn_enemies() -> void:
-	var spots := [Vector3(0, 0, -18), Vector3(24, 0, -32), Vector3(-30, 0, -22), Vector3(48, 0, 18), Vector3(-52, 0, 35), Vector3(82, 0, -70), Vector3(-96, 0, -82), Vector3(118, 0, 64)]
+	var spots := [Vector3(0, 0, -18), Vector3(24, 0, -32), Vector3(-30, 0, -22), Vector3(48, 0, 18), Vector3(-52, 0, 35), Vector3(82, 0, -70), Vector3(-96, 0, -82), Vector3(118, 0, 64), Vector3(-145, 0, -145), Vector3(150, 0, -130), Vector3(-150, 0, 145), Vector3(145, 0, 150), Vector3(185, 0, 25), Vector3(-185, 0, -20), Vector3(25, 0, 185), Vector3(-25, 0, -185)]
 	for i in range(spots.size()):
 		var mob := EnemyScript.new()
 		mob.set("target", player)
@@ -263,7 +299,7 @@ func _spawn_enemies() -> void:
 func _quest_ui(layer: CanvasLayer) -> void:
 	var panel := PanelContainer.new()
 	panel.position = Vector2(30, 170)
-	panel.custom_minimum_size = Vector2(340, 145)
+	panel.custom_minimum_size = Vector2(360, 190)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.025, 0.045, 0.075, 0.88)
 	style.border_color = Color(0.72, 0.64, 0.43, 0.85)
@@ -295,11 +331,17 @@ func _update_quests() -> void:
 	if not quest_label:
 		return
 	var distance := Vector2(player.global_position.x, player.global_position.z).length()
-	if distance >= 95.0:
+	if distance >= 170.0:
 		explored_outer = true
-	if player.global_position.z <= -115.0:
+	if player.global_position.z <= -175.0:
 		explored_ridge = true
-	var hunt := "✓" if defeated_count >= 5 else "•"
+	if player.global_position.z >= 175.0:
+		explored_south = true
+	if player.global_position.x >= 175.0:
+		explored_east = true
+	var hunt := "✓" if defeated_count >= 8 else "•"
 	var outer := "✓" if explored_outer else "•"
 	var ridge := "✓" if explored_ridge else "•"
-	quest_label.text = "%s Yaratıkları yen: %d/5\n%s Uzak bölgeyi keşfet\n%s Kuzey sırtına ulaş" % [hunt, mini(defeated_count, 5), outer, ridge]
+	var south := "✓" if explored_south else "•"
+	var east := "✓" if explored_east else "•"
+	quest_label.text = "%s Yaratıkları yen: %d/8\n%s Uzak topraklara ulaş\n%s Kuzeydeki kadim sırtı keşfet\n%s Güney ormanını keşfet\n%s Doğu kristal tapınağını bul" % [hunt, mini(defeated_count, 8), outer, ridge, south, east]

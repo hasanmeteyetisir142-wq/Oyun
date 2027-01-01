@@ -27,6 +27,16 @@ jobs:
       - name: Import project
         shell: pwsh
         run: '& "$env:GODOT_EXE" --headless --editor --path . --quit'
+      - name: Runtime smoke test
+        shell: pwsh
+        run: |
+          & "$env:GODOT_EXE" --headless --path . --quit-after 180 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\novara-runtime.log"
+          $code = $LASTEXITCODE
+          $errors = Select-String -Path "$env:RUNNER_TEMP\novara-runtime.log" -Pattern "SCRIPT ERROR|Parse Error|ERROR:" 
+          if ($code -ne 0 -or $errors) {
+            Get-Content "$env:RUNNER_TEMP\novara-runtime.log" -Tail 200
+            throw "NOVARA runtime smoke test failed."
+          }
       - name: Export Windows 64-bit
         shell: pwsh
         run: |

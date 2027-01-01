@@ -1,7 +1,8 @@
 extends CharacterBody3D
 const HEROES := [
 	{"name": "Alev (Ates)", "hair": Color(0.75, 0.12, 0.08), "cloth": Color(0.16, 0.07, 0.09), "power": Color(1.0, 0.4, 0.05)},
-	{"name": "Deniz (Su)", "hair": Color(0.15, 0.35, 0.85), "cloth": Color(0.82, 0.86, 0.94), "power": Color(0.1, 0.6, 1.0)}
+	{"name": "Deniz (Su)", "hair": Color(0.15, 0.35, 0.85), "cloth": Color(0.82, 0.86, 0.94), "power": Color(0.1, 0.6, 1.0)},
+	{"name": "Hikari (Ruzgar)", "hair": Color(0.28, 0.72, 0.48), "cloth": Color(0.92, 0.78, 0.48), "power": Color(0.45, 1.0, 0.72)}
 ]
 var hp := 100.0
 var stamina := 100.0
@@ -24,6 +25,10 @@ var attack_anim := 0.0
 var rig: Node3D
 var arm: SpringArm3D
 var camera: Camera3D
+var left_arm: Node3D
+var right_arm: Node3D
+var left_leg: Node3D
+var right_leg: Node3D
 
 func _ready() -> void:
 	var col := CollisionShape3D.new()
@@ -85,14 +90,47 @@ func _build_model() -> void:
 		model.queue_free()
 	model = Node3D.new()
 	add_child(model)
-	var scene := load("res://Female.glb") as PackedScene
-	if scene:
-		body = scene.instantiate() as Node3D
-		body.rotation.y = PI
-		model.add_child(body)
+	body = model
 	anim = null
-	if body:
-		_setup_animations()
+	var theme: Dictionary = HEROES[hero]
+	var hair: Color = theme["hair"]
+	var cloth: Color = theme["cloth"]
+	var power: Color = theme["power"]
+	var skin := Color(1.0, 0.78, 0.66)
+	var torso := _part(model, _capsule(0.30, 0.95), cloth, Vector3(0, 1.05, 0))
+	torso.scale = Vector3(1.0, 1.0, 0.72)
+	_part(model, _capsule(0.24, 0.35), skin, Vector3(0, 1.67, 0))
+	_part(model, SphereMesh.new(), skin, Vector3(0, 2.12, 0)).scale = Vector3(0.43, 0.49, 0.38)
+	_part(model, SphereMesh.new(), hair, Vector3(0, 2.39, -0.015)).scale = Vector3(0.45, 0.32, 0.40)
+	for i in range(5):
+		var lock := _part(model, _capsule(0.085, 0.48), hair, Vector3(-0.30 + i * 0.15, 2.34, 0.28))
+		lock.rotation.z = -0.45 + i * 0.20
+	_part(model, _capsule(0.10, 0.48), hair, Vector3(-0.36, 2.12, 0.05)).rotation.z = -0.65
+	_part(model, _capsule(0.10, 0.48), hair, Vector3(0.36, 2.12, 0.05)).rotation.z = 0.65
+	for side in [-1.0, 1.0]:
+		var eye := _part(model, SphereMesh.new(), Color(0.10, 0.18, 0.30), Vector3(side * 0.17, 2.16, 0.326))
+		eye.scale = Vector3(0.105, 0.14, 0.055)
+		var iris := _part(model, SphereMesh.new(), power, Vector3(side * 0.17, 2.15, 0.374))
+		iris.scale = Vector3(0.055, 0.085, 0.025)
+		var shine := _part(model, SphereMesh.new(), Color.WHITE, Vector3(side * 0.19 - 0.018, 2.20, 0.397))
+		shine.scale = Vector3(0.025, 0.035, 0.012)
+		var brow := _part(model, _capsule(0.025, 0.19), hair, Vector3(side * 0.17, 2.34, 0.32))
+		brow.rotation.z = side * -0.12
+	_part(model, _capsule(0.13, 0.12), power, Vector3(0, 1.52, 0))
+	_part(model, _capsule(0.31, 0.10), Color(0.12, 0.14, 0.20), Vector3(0, 0.76, 0))
+	for side in [-1.0, 1.0]:
+		var shoulder := _part(model, SphereMesh.new(), power, Vector3(side * 0.34, 1.42, 0))
+		shoulder.scale = Vector3(0.19, 0.16, 0.20)
+	left_arm = _joint(Vector3(-0.39, 1.38, 0), 0.115, 0.62, cloth)
+	right_arm = _joint(Vector3(0.39, 1.38, 0), 0.115, 0.62, cloth)
+	left_leg = _joint(Vector3(-0.16, 0.68, 0), 0.14, 0.70, Color(0.12, 0.15, 0.22))
+	right_leg = _joint(Vector3(0.16, 0.68, 0), 0.14, 0.70, Color(0.12, 0.15, 0.22))
+	for side in [-1.0, 1.0]:
+		var boot := _part(model, _capsule(0.15, 0.28), Color(0.10, 0.12, 0.18), Vector3(side * 0.16, 0.12, 0.08))
+		boot.rotation.x = PI / 2.0
+	var blade := _part(right_arm, _capsule(0.035, 0.82), power, Vector3(0, -0.48, 0.16))
+	blade.rotation.x = PI / 2.0
+
 
 func _setup_animations() -> void:
 	var found := body.find_children("*", "Skeleton3D", true, false)
@@ -163,8 +201,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					dash_left = 0.18
 			KEY_TAB:
 				locked = null if locked else get_tree().get_first_node_in_group("enemies") as Node3D
-			KEY_1, KEY_2:
-				hero = event.keycode - KEY_1
+			KEY_1, KEY_2, KEY_3:
+				hero = clampi(event.keycode - KEY_1, 0, HEROES.size() - 1)
 				_build_model()
 			KEY_E:
 				if skill_wait <= 0.0:
@@ -273,6 +311,13 @@ func _physics_process(delta: float) -> void:
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(-dir.x, -dir.z), 12.0 * delta)
 	var moving := Vector2(velocity.x, velocity.z).length()
 	walk += delta * moving * 1.6
+	var stride := sin(walk) * minf(moving / 4.0, 1.0)
+	if left_arm and right_arm and left_leg and right_leg:
+		left_arm.rotation.x = -stride * 0.65
+		right_arm.rotation.x = stride * 0.65
+		left_leg.rotation.x = stride * 0.70
+		right_leg.rotation.x = -stride * 0.70
+		model.position.y = 0.035 * absf(stride)
 	attack_anim -= delta
 	if attack_anim <= 0.0:
 		if dash_left > 0.0:

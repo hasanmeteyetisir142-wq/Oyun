@@ -69,6 +69,14 @@ func switch_hero(index: int) -> void:
 
 func _part(parent: Node3D, mesh: Mesh, color: Color, pos: Vector3) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
+	if mesh is SphereMesh:
+		var sphere_mesh := mesh as SphereMesh
+		sphere_mesh.radial_segments = 24
+		sphere_mesh.rings = 16
+	elif mesh is CapsuleMesh:
+		var capsule_mesh := mesh as CapsuleMesh
+		capsule_mesh.radial_segments = 16
+		capsule_mesh.rings = 8
 	node.mesh = mesh
 	node.position = pos
 	var mat := StandardMaterial3D.new()
@@ -280,26 +288,54 @@ func _build_model() -> void:
 	for side in [-1.0, 1.0]:
 		var shoulder := _part(model, SphereMesh.new(), power, Vector3(side * 0.34, 1.42, 0))
 		shoulder.scale = Vector3(0.19, 0.16, 0.20)
-	# Kollarin ve bacaklarin ana hacimleri konik, organik formlu meshlerle kurulur.
+	# Insan anatomisine daha yakin, eklemli kol ve bacaklar.
+	var arm_base: Color = cloth.lightened(0.04) if hero == 1 else cloth
+	var leg_base: Color = Color(0.20, 0.08, 0.10) if hero == 0 else (Color(0.12, 0.22, 0.34) if hero == 1 else Color(0.22, 0.20, 0.12))
+	for side in [-1.0, 1.0]:
+		var shoulder_cap := _part(model, SphereMesh.new(), cloth.lightened(0.16), Vector3(side * 0.40, 1.43, 0))
+		shoulder_cap.scale = Vector3(0.22, 0.20, 0.23)
+		var upper_trim := _part(model, _capsule(0.15, 0.12), power.darkened(0.12), Vector3(side * 0.43, 1.30, 0))
+		upper_trim.rotation.z = PI / 2.0
 	left_arm = Node3D.new()
 	left_arm.position = Vector3(-0.39, 1.38, 0)
 	model.add_child(left_arm)
-	_part(left_arm, _tapered_limb(0.095, 0.14, 0.66), cloth.lightened(0.04) if hero == 1 else cloth, Vector3(0, -0.31, 0))
+	_part(left_arm, _capsule(0.135, 0.42), arm_base, Vector3(0, -0.19, 0))
+	_part(left_arm, SphereMesh.new(), skin, Vector3(0, -0.40, 0))
+	_part(left_arm, _capsule(0.105, 0.38), skin, Vector3(0, -0.57, 0))
+	_part(left_arm, _capsule(0.09, 0.22), skin, Vector3(0, -0.78, -0.015))
+	for finger in range(4):
+		var digit := _part(left_arm, _capsule(0.022, 0.13), skin, Vector3(-0.055 + finger * 0.036, -0.88, -0.025))
+		digit.rotation.z = (finger - 1.5) * 0.12
 	right_arm = Node3D.new()
 	right_arm.position = Vector3(0.39, 1.38, 0)
 	model.add_child(right_arm)
-	_part(right_arm, _tapered_limb(0.095, 0.14, 0.66), cloth.lightened(0.04) if hero == 1 else cloth, Vector3(0, -0.31, 0))
+	_part(right_arm, _capsule(0.135, 0.42), arm_base, Vector3(0, -0.19, 0))
+	_part(right_arm, SphereMesh.new(), skin, Vector3(0, -0.40, 0))
+	_part(right_arm, _capsule(0.105, 0.38), skin, Vector3(0, -0.57, 0))
+	_part(right_arm, _capsule(0.09, 0.22), skin, Vector3(0, -0.78, -0.015))
+	for finger in range(4):
+		var digit := _part(right_arm, _capsule(0.022, 0.13), skin, Vector3(-0.055 + finger * 0.036, -0.88, -0.025))
+		digit.rotation.z = (finger - 1.5) * 0.12
 	left_leg = Node3D.new()
 	left_leg.position = Vector3(-0.16, 0.68, 0)
 	model.add_child(left_leg)
-	_part(left_leg, _tapered_limb(0.105, 0.16, 0.72), Color(0.20, 0.08, 0.10) if hero == 0 else (Color(0.12, 0.22, 0.34) if hero == 1 else Color(0.22, 0.20, 0.12)), Vector3(0, -0.34, 0))
+	_part(left_leg, _capsule(0.16, 0.43), leg_base, Vector3(0, -0.17, 0))
+	_part(left_leg, SphereMesh.new(), cloth.darkened(0.12), Vector3(0, -0.39, 0))
+	_part(left_leg, _capsule(0.115, 0.43), leg_base.lightened(0.08), Vector3(0, -0.59, 0))
+	_part(left_leg, _capsule(0.15, 0.30), Color(0.10, 0.12, 0.18), Vector3(0, -0.84, 0.07))
 	right_leg = Node3D.new()
 	right_leg.position = Vector3(0.16, 0.68, 0)
 	model.add_child(right_leg)
-	_part(right_leg, _tapered_limb(0.105, 0.16, 0.72), Color(0.20, 0.08, 0.10) if hero == 0 else (Color(0.12, 0.22, 0.34) if hero == 1 else Color(0.22, 0.20, 0.12)), Vector3(0, -0.34, 0))
+	_part(right_leg, _capsule(0.16, 0.43), leg_base, Vector3(0, -0.17, 0))
+	_part(right_leg, SphereMesh.new(), cloth.darkened(0.12), Vector3(0, -0.39, 0))
+	_part(right_leg, _capsule(0.115, 0.43), leg_base.lightened(0.08), Vector3(0, -0.59, 0))
+	_part(right_leg, _capsule(0.15, 0.30), Color(0.10, 0.12, 0.18), Vector3(0, -0.84, 0.07))
+	# Karaktere gore degisen bot ve bileklik renkleri.
 	for side in [-1.0, 1.0]:
-		var boot := _part(model, _capsule(0.15, 0.28), Color(0.10, 0.12, 0.18), Vector3(side * 0.16, 0.12, 0.08))
-		boot.rotation.x = PI / 2.0
+		var boot_band := _part(model, _capsule(0.16, 0.08), power, Vector3(side * 0.16, 0.17, -0.01))
+		boot_band.rotation.z = PI / 2.0
+		var wrist_band := _part(model, _capsule(0.11, 0.09), power, Vector3(side * 0.39, 0.63, 0))
+		wrist_band.rotation.z = PI / 2.0
 	var blade := _part(right_arm, _capsule(0.035, 0.82), power, Vector3(0, -0.48, 0.16))
 	blade.rotation.x = PI / 2.0
 

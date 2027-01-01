@@ -151,17 +151,26 @@ func _build_model() -> void:
 	var profile: Array
 	if hero == 0:
 		# Alev: genis omuz, guclu govde ve yuksek at kuyruğu silueti
-		profile = [[0.58, 0.22, 0.17], [0.68, 0.34, 0.22], [0.86, 0.29, 0.19], [1.04, 0.25, 0.17], [1.25, 0.34, 0.20], [1.43, 0.39, 0.21], [1.55, 0.25, 0.17], [1.66, 0.17, 0.14]]
+		profile = [[0.48, 0.24, 0.18], [0.62, 0.37, 0.24], [0.82, 0.32, 0.21], [1.04, 0.28, 0.19], [1.26, 0.39, 0.23], [1.45, 0.43, 0.23], [1.57, 0.28, 0.18], [1.68, 0.18, 0.15]]
 	elif hero == 1:
 		# Deniz: daha ince bel, yumusak omuz hatti ve uzun ceket
-		profile = [[0.54, 0.23, 0.17], [0.66, 0.35, 0.22], [0.84, 0.27, 0.18], [1.04, 0.22, 0.16], [1.25, 0.30, 0.18], [1.43, 0.34, 0.19], [1.56, 0.23, 0.15], [1.66, 0.16, 0.13]]
+		profile = [[0.52, 0.21, 0.17], [0.66, 0.30, 0.20], [0.86, 0.25, 0.17], [1.06, 0.22, 0.15], [1.27, 0.31, 0.18], [1.46, 0.35, 0.19], [1.60, 0.24, 0.16], [1.72, 0.16, 0.13]]
 	else:
 		# Hikari: atletik govde, belirgin bel ve asimetrik tunik
-		profile = [[0.57, 0.22, 0.17], [0.69, 0.33, 0.21], [0.87, 0.28, 0.18], [1.05, 0.24, 0.16], [1.26, 0.32, 0.19], [1.44, 0.37, 0.20], [1.56, 0.24, 0.16], [1.66, 0.16, 0.13]]
+		profile = [[0.55, 0.25, 0.18], [0.70, 0.34, 0.22], [0.90, 0.29, 0.19], [1.10, 0.25, 0.17], [1.30, 0.34, 0.20], [1.48, 0.38, 0.21], [1.62, 0.25, 0.17], [1.74, 0.17, 0.14]]
 	_organic_body(profile, cloth)
 	_part(model, _capsule(0.12, 0.26), skin, Vector3(0, 1.70, 0))
-	_part(model, SphereMesh.new(), skin, Vector3(0, 2.12, 0)).scale = Vector3(0.43, 0.49, 0.38)
-	_part(model, SphereMesh.new(), hair, Vector3(0, 2.39, -0.015)).scale = Vector3(0.45, 0.32, 0.40)
+	var face := _part(model, SphereMesh.new(), skin, Vector3(0, 2.12, 0))
+	var skull := _part(model, SphereMesh.new(), hair, Vector3(0, 2.39, -0.015))
+	if hero == 0:
+		face.scale = Vector3(0.40, 0.46, 0.37)
+		skull.scale = Vector3(0.43, 0.30, 0.39)
+	elif hero == 1:
+		face.scale = Vector3(0.43, 0.50, 0.38)
+		skull.scale = Vector3(0.46, 0.34, 0.41)
+	else:
+		face.scale = Vector3(0.39, 0.44, 0.36)
+		skull.scale = Vector3(0.42, 0.29, 0.38)
 	if hero == 0:
 		# Alev'in yuksek at kuyrugu ve sivri on tutamlari
 		var pony := _part(model, _capsule(0.16, 0.72), hair.darkened(0.12), Vector3(0.0, 2.57, 0.32))
@@ -178,11 +187,26 @@ func _build_model() -> void:
 		for side in [-1.0, 1.0]:
 			var tuft := _part(model, _capsule(0.10, 0.46), hair.lightened(0.10), Vector3(side * 0.22, 2.60, -0.02))
 			tuft.rotation.z = side * 0.55
-	for i in range(5):
-		var lock := _part(model, _capsule(0.085, 0.48), hair, Vector3(-0.30 + i * 0.15, 2.34, -0.28))
-		lock.rotation.z = -0.45 + i * 0.20
-	_part(model, _capsule(0.10, 0.48), hair, Vector3(-0.36, 2.12, -0.05)).rotation.z = -0.65
-	_part(model, _capsule(0.10, 0.48), hair, Vector3(0.36, 2.12, 0.05)).rotation.z = 0.65
+	if hero == 0:
+		# Alev: alna dogru uzanan sivri percemler ve kisa, daginik sac
+		for i in range(5):
+			var flame_lock := _part(model, _capsule(0.075, 0.42), hair.lightened(0.12), Vector3(-0.30 + i * 0.15, 2.48, -0.28))
+			flame_lock.rotation.z = -0.75 + i * 0.32
+		for side in [-1.0, 1.0]:
+			var side_lock := _part(model, _capsule(0.12, 0.38), hair.darkened(0.15), Vector3(side * 0.36, 2.18, 0.0))
+			side_lock.rotation.z = side * 0.42
+	elif hero == 1:
+		# Deniz: yuzun iki yanindan omuzlara inen uzun sac tutamlari
+		for i in range(5):
+			var fringe := _part(model, _capsule(0.075, 0.44), hair.lightened(0.08), Vector3(-0.30 + i * 0.15, 2.43, -0.30))
+			fringe.rotation.z = -0.38 + i * 0.16
+	else:
+		# Hikari: capraz percem, kulak ustu kisa kesim ve arkada sac topuzu
+		for i in range(4):
+			var fringe := _part(model, _capsule(0.08, 0.50), hair.lightened(0.16), Vector3(-0.26 + i * 0.15, 2.43, -0.31))
+			fringe.rotation.z = -0.85 + i * 0.24
+		var bun := _part(model, SphereMesh.new(), hair.darkened(0.10), Vector3(0.0, 2.55, 0.28))
+		bun.scale = Vector3(0.20, 0.19, 0.20)
 	for side in [-1.0, 1.0]:
 		var eye := _part(model, SphereMesh.new(), Color(0.10, 0.18, 0.30), Vector3(side * 0.17, 2.16, -0.326))
 		eye.scale = Vector3(0.105, 0.14, 0.055)
@@ -200,6 +224,25 @@ func _build_model() -> void:
 		ornament.scale = Vector3(0.10, 0.20, 0.10)
 	var sash := _part(model, _capsule(0.045, 0.72), power, Vector3(0.22, 1.10, 0.22))
 	sash.rotation.z = -0.55
+	# Her kahramanin ayirt edici silueti: ates pelerini, su mantosu, ruzgar kanatlari.
+	if hero == 0:
+		var mantle := _part(model, _capsule(0.20, 0.92), Color(0.48, 0.07, 0.045), Vector3(0, 1.05, 0.25))
+		mantle.rotation.x = -0.18
+		for side in [-1.0, 1.0]:
+			var flare := _part(model, _capsule(0.07, 0.62), power, Vector3(side * 0.30, 0.83, 0.30))
+			flare.rotation.z = side * 0.45
+	elif hero == 1:
+		for side in [-1.0, 1.0]:
+			var coat := _part(model, _capsule(0.13, 1.02), Color(0.10, 0.28, 0.58), Vector3(side * 0.27, 0.94, 0.23))
+			coat.rotation.z = side * 0.12
+			var silver_trim := _part(model, _capsule(0.025, 0.82), Color(0.72, 0.88, 1.0), Vector3(side * 0.28, 0.96, 0.08))
+			silver_trim.rotation.z = side * 0.12
+	else:
+		for side in [-1.0, 1.0]:
+			var wing := _part(model, _capsule(0.075, 0.92), Color(0.34, 0.72, 0.48), Vector3(side * 0.48, 1.30, 0.22))
+			wing.rotation.z = side * 0.82
+			var ribbon := _part(model, _capsule(0.035, 0.70), Color(0.98, 0.84, 0.40), Vector3(side * 0.26, 0.77, 0.32))
+			ribbon.rotation.z = side * -0.38
 	_part(model, _capsule(0.31, 0.10), Color(0.12, 0.14, 0.20), Vector3(0, 0.76, 0))
 	# Daha ayrintili anime-fantastik kiyafet ve yuz detaylari
 	var face_shadow := _part(model, SphereMesh.new(), skin.darkened(0.08), Vector3(0, 2.00, -0.31))
@@ -241,19 +284,19 @@ func _build_model() -> void:
 	left_arm = Node3D.new()
 	left_arm.position = Vector3(-0.39, 1.38, 0)
 	model.add_child(left_arm)
-	_part(left_arm, _tapered_limb(0.095, 0.14, 0.66), cloth, Vector3(0, -0.31, 0))
+	_part(left_arm, _tapered_limb(0.095, 0.14, 0.66), cloth.lightened(0.04) if hero == 1 else cloth, Vector3(0, -0.31, 0))
 	right_arm = Node3D.new()
 	right_arm.position = Vector3(0.39, 1.38, 0)
 	model.add_child(right_arm)
-	_part(right_arm, _tapered_limb(0.095, 0.14, 0.66), cloth, Vector3(0, -0.31, 0))
+	_part(right_arm, _tapered_limb(0.095, 0.14, 0.66), cloth.lightened(0.04) if hero == 1 else cloth, Vector3(0, -0.31, 0))
 	left_leg = Node3D.new()
 	left_leg.position = Vector3(-0.16, 0.68, 0)
 	model.add_child(left_leg)
-	_part(left_leg, _tapered_limb(0.105, 0.16, 0.72), Color(0.12, 0.15, 0.22), Vector3(0, -0.34, 0))
+	_part(left_leg, _tapered_limb(0.105, 0.16, 0.72), Color(0.20, 0.08, 0.10) if hero == 0 else (Color(0.12, 0.22, 0.34) if hero == 1 else Color(0.22, 0.20, 0.12)), Vector3(0, -0.34, 0))
 	right_leg = Node3D.new()
 	right_leg.position = Vector3(0.16, 0.68, 0)
 	model.add_child(right_leg)
-	_part(right_leg, _tapered_limb(0.105, 0.16, 0.72), Color(0.12, 0.15, 0.22), Vector3(0, -0.34, 0))
+	_part(right_leg, _tapered_limb(0.105, 0.16, 0.72), Color(0.20, 0.08, 0.10) if hero == 0 else (Color(0.12, 0.22, 0.34) if hero == 1 else Color(0.22, 0.20, 0.12)), Vector3(0, -0.34, 0))
 	for side in [-1.0, 1.0]:
 		var boot := _part(model, _capsule(0.15, 0.28), Color(0.10, 0.12, 0.18), Vector3(side * 0.16, 0.12, 0.08))
 		boot.rotation.x = PI / 2.0

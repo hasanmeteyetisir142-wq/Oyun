@@ -59,6 +59,14 @@ func _ready() -> void:
 func hero_name() -> String:
 	return HEROES[hero]["name"]
 
+func switch_hero(index: int) -> void:
+	if index < 0 or index >= HEROES.size() or index == hero:
+		return
+	hero = index
+	attack_anim = 0.0
+	combo = 0
+	_build_model()
+
 func _part(parent: Node3D, mesh: Mesh, color: Color, pos: Vector3) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
@@ -117,6 +125,13 @@ func _build_model() -> void:
 		var brow := _part(model, _capsule(0.025, 0.19), hair, Vector3(side * 0.17, 2.34, -0.32))
 		brow.rotation.z = side * -0.12
 	_part(model, _capsule(0.13, 0.12), power, Vector3(0, 1.52, 0))
+	for side in [-1.0, 1.0]:
+		var coat_tail := _part(model, _capsule(0.105, 0.78), cloth.darkened(0.18), Vector3(side * 0.19, 0.66, -0.18))
+		coat_tail.rotation.z = side * -0.10
+		var ornament := _part(model, SphereMesh.new(), power.lightened(0.18), Vector3(side * 0.40, 1.48, -0.02))
+		ornament.scale = Vector3(0.10, 0.20, 0.10)
+	var sash := _part(model, _capsule(0.045, 0.72), power, Vector3(0.22, 1.10, 0.22))
+	sash.rotation.z = -0.55
 	_part(model, _capsule(0.31, 0.10), Color(0.12, 0.14, 0.20), Vector3(0, 0.76, 0))
 	for side in [-1.0, 1.0]:
 		var shoulder := _part(model, SphereMesh.new(), power, Vector3(side * 0.34, 1.42, 0))
@@ -201,9 +216,6 @@ func _unhandled_input(event: InputEvent) -> void:
 					dash_left = 0.18
 			KEY_TAB:
 				locked = null if locked else get_tree().get_first_node_in_group("enemies") as Node3D
-			KEY_1, KEY_2, KEY_3:
-				hero = clampi(event.keycode - KEY_1, 0, HEROES.size() - 1)
-				_build_model()
 			KEY_E:
 				if skill_wait <= 0.0:
 					skill_wait = 5.0

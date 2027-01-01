@@ -58,7 +58,7 @@ func _build_world() -> void:
 func _height(x: float, z: float) -> float:
 	var hills := sin(x * 0.045) * 2.2 + cos(z * 0.052) * 1.8
 	var ridge := sin((x + z) * 0.025) * 3.0
-	var clearing := max(0.0, 1.0 - Vector2(x, z).length() / 28.0)
+	var clearing := maxf(0.0, 1.0 - Vector2(x, z).length() / 28.0)
 	return hills + ridge - clearing * 2.0
 
 func _make_terrain() -> void:
@@ -74,8 +74,8 @@ func _make_terrain() -> void:
 			var b := Vector3(x0 + step, _height(x0 + step, z0), z0)
 			var c := Vector3(x0, _height(x0, z0 + step), z0 + step)
 			var d := Vector3(x0 + step, _height(x0 + step, z0 + step), z0 + step)
-			_add_triangle(st, a, c, b)
-			_add_triangle(st, b, c, d)
+			_add_triangle(st, a, b, c)
+			_add_triangle(st, b, d, c)
 	st.generate_normals()
 	var terrain := MeshInstance3D.new()
 	terrain.mesh = st.commit()
@@ -89,7 +89,7 @@ func _make_terrain() -> void:
 
 func _add_triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 	for v in [a, b, c]:
-		var h := v.y
+		var h: float = v.y
 		var color := Color(0.20, 0.43, 0.27)
 		if h > 4.0:
 			color = Color(0.39, 0.43, 0.41)

@@ -145,6 +145,13 @@ func _hud() -> void:
 	help.position = Vector2(30, 20)
 	help.text = "WASD hareket | SPACE zipla | SHIFT atil | SOL TIK kombo\nE element becerisi | Q ulti | TAB hedef kilidi | ESC fare"
 	layer.add_child(help)
+	var forge := Button.new()
+	forge.text = "✦  KARAKTER ATÖLYESİ"
+	forge.position = Vector2(30, 92)
+	forge.custom_minimum_size = Vector2(245, 48)
+	forge.add_theme_font_size_override("font_size", 16)
+	forge.pressed.connect(func(): get_tree().change_scene_to_file("res://CharacterStudio.tscn"))
+	layer.add_child(forge)
 	_party_ui(layer)
 	minimap = Control.new()
 	minimap.position = Vector2(1420, 20)

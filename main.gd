@@ -3,6 +3,11 @@ const PlayerScript = preload("res://player.gd")
 const EnemyScript = preload("res://enemy.gd")
 var player: CharacterBody3D
 var enemy: CharacterBody3D
+var enemies: Array[CharacterBody3D] = []
+var quest_label: Label
+var defeated_count := 0
+var explored_outer := false
+var explored_ridge := false
 var hud: Label
 var bars: Array[ProgressBar] = []
 var minimap: Control
@@ -12,16 +17,13 @@ var party_panel: PanelContainer
 func _ready() -> void:
 	_sky_and_light()
 	_terrain()
-	var water := _mesh(PlaneMesh.new(), _pbr(Color(0.06, 0.25, 0.32), 0.04, 6.0), Vector3(24, -1.2, -24))
-	water.scale = Vector3(16, 1, 16)
+	var water := _mesh(PlaneMesh.new(), _pbr(Color(0.06, 0.25, 0.32), 0.04, 6.0), Vector3(70, -1.2, -70))
+	water.scale = Vector3(48, 1, 48)
 	_scatter()
 	player = PlayerScript.new()
 	player.position = Vector3(0, height(0, 0) + 1.0, 0)
 	add_child(player)
-	enemy = EnemyScript.new()
-	enemy.position = Vector3(0, height(0, -10) + 1.0, -10)
-	enemy.set("target", player)
-	add_child(enemy)
+	_spawn_enemies()
 	_hud()
 
 func height(x: float, z: float) -> float:
@@ -83,7 +85,7 @@ func _sky_and_light() -> void:
 func _terrain() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 120
+	var n := 300
 	for z in range(n + 1):
 		for x in range(n + 1):
 			var px := float(x - n / 2)
@@ -106,8 +108,8 @@ func _scatter() -> void:
 	var rock := _pbr(Color(0.42, 0.40, 0.38), 0.85, 2.0)
 	var bark := _pbr(Color(0.32, 0.20, 0.12), 0.9, 3.0)
 	var leaf := _pbr(Color(0.14, 0.34, 0.15), 0.8, 4.0)
-	for i in range(100):
-		var x := rng.randf_range(-55, 55)
+	for i in range(520):
+		var x := rng.randf_range(-142, 142)
 		var z := rng.randf_range(-55, 55)
 		if Vector2(x, z).length() < 16:
 			continue
@@ -153,6 +155,7 @@ func _hud() -> void:
 	forge.pressed.connect(func(): get_tree().change_scene_to_file("res://CharacterStudio.tscn"))
 	layer.add_child(forge)
 	_party_ui(layer)
+	_quest_ui(layer)
 	minimap = Control.new()
 	minimap.position = Vector2(1420, 20)
 	minimap.draw.connect(_draw_map)
@@ -234,10 +237,69 @@ func _draw_map() -> void:
 		minimap.draw_circle(c + (Vector2(d.x, d.z) * 3.0).limit_length(74), 6, Color.RED)
 
 func _process(_delta: float) -> void:
-	var values := [player.get("hp"), player.get("stamina"), player.get("energy"), enemy.get("hp")]
+	var enemy_hp := enemy.get("hp") if is_instance_valid(enemy) else 0.0
+	var values := [player.get("hp"), player.get("stamina"), player.get("energy"), enemy_hp]
 	for i in range(4):
 		bars[i].value = values[i]
 	var wait: float = player.get("skill_wait")
 	hud.text = "%s   |   E: %.1f sn   |   Q: %d%%   (alt kirmizi: dusman)" % [player.call("hero_name"), maxf(wait, 0.0), int(values[2])]
 	minimap.queue_redraw()
 	_refresh_party_ui()
+	_update_quests()
+
+func _spawn_enemies() -> void:
+	var spots := [Vector3(0, 0, -18), Vector3(24, 0, -32), Vector3(-30, 0, -22), Vector3(48, 0, 18), Vector3(-52, 0, 35), Vector3(82, 0, -70), Vector3(-96, 0, -82), Vector3(118, 0, 64)]
+	for i in range(spots.size()):
+		var mob := EnemyScript.new()
+		mob.set("target", player)
+		mob.set("variant", i % 4)
+		mob.position = Vector3(spots[i].x, height(spots[i].x, spots[i].z) + 1.0, spots[i].z)
+		add_child(mob)
+		mob.defeated.connect(_on_enemy_defeated)
+		enemies.append(mob)
+	if not enemies.is_empty():
+		enemy = enemies[0]
+
+func _quest_ui(layer: CanvasLayer) -> void:
+	var panel := PanelContainer.new()
+	panel.position = Vector2(30, 170)
+	panel.custom_minimum_size = Vector2(340, 145)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.025, 0.045, 0.075, 0.88)
+	style.border_color = Color(0.72, 0.64, 0.43, 0.85)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(12)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", style)
+	layer.add_child(panel)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 7)
+	panel.add_child(stack)
+	var title := Label.new()
+	title.text = "✦  GÖREV GÜNLÜĞÜ"
+	title.add_theme_font_size_override("font_size", 16)
+	title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.61))
+	stack.add_child(title)
+	quest_label = Label.new()
+	quest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	quest_label.add_theme_font_size_override("font_size", 13)
+	stack.add_child(quest_label)
+
+func _on_enemy_defeated() -> void:
+	defeated_count += 1
+
+func _update_quests() -> void:
+	if not quest_label:
+		return
+	var distance := Vector2(player.global_position.x, player.global_position.z).length()
+	if distance >= 95.0:
+		explored_outer = true
+	if player.global_position.z <= -115.0:
+		explored_ridge = true
+	var hunt := "✓" if defeated_count >= 5 else "•"
+	var outer := "✓" if explored_outer else "•"
+	var ridge := "✓" if explored_ridge else "•"
+	quest_label.text = "%s Yaratıkları yen: %d/5\n%s Uzak bölgeyi keşfet\n%s Kuzey sırtına ulaş" % [hunt, mini(defeated_count, 5), outer, ridge]

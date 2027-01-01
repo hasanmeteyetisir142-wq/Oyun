@@ -93,6 +93,49 @@ func _joint(pos: Vector3, r: float, length: float, color: Color) -> Node3D:
 	_part(joint, _capsule(r, length), color, Vector3(0, -length / 2.0, 0))
 	return joint
 
+func _organic_body(profile: Array, color: Color) -> MeshInstance3D:
+	# Ring profilleri tek yuzeyde birlestirilir; govde tek parca ve yumusak siluetlidir.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sides := 20
+	for ring in range(profile.size()):
+		var p: Array = profile[ring]
+		for side in range(sides):
+			var a := TAU * float(side) / float(sides)
+			st.add_vertex(Vector3(cos(a) * float(p[1]), float(p[0]), sin(a) * float(p[2])))
+	for ring in range(profile.size() - 1):
+		for side in range(sides):
+			var a := ring * sides + side
+			var b := ring * sides + (side + 1) % sides
+			var d := (ring + 1) * sides + side
+			var e := (ring + 1) * sides + (side + 1) % sides
+			st.add_index(a)
+			st.add_index(d)
+			st.add_index(b)
+			st.add_index(b)
+			st.add_index(d)
+			st.add_index(e)
+	st.generate_normals()
+	var mesh := st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.72
+	mat.rim_enabled = true
+	mat.rim = 0.22
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = mat
+	model.add_child(node)
+	return node
+
+func _tapered_limb(top_radius: float, bottom_radius: float, height_value: float) -> CylinderMesh:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top_radius
+	mesh.bottom_radius = bottom_radius
+	mesh.height = height_value
+	mesh.radial_segments = 12
+	return mesh
+
 func _build_model() -> void:
 	if model:
 		model.queue_free()
@@ -105,11 +148,36 @@ func _build_model() -> void:
 	var cloth: Color = theme["cloth"]
 	var power: Color = theme["power"]
 	var skin := Color(1.0, 0.78, 0.66)
-	var torso := _part(model, _capsule(0.30, 0.95), cloth, Vector3(0, 1.05, 0))
-	torso.scale = Vector3(1.0, 1.0, 0.72)
-	_part(model, _capsule(0.24, 0.35), skin, Vector3(0, 1.67, 0))
+	var profile: Array
+	if hero == 0:
+		# Alev: genis omuz, guclu govde ve yuksek at kuyruğu silueti
+		profile = [[0.58, 0.22, 0.17], [0.68, 0.34, 0.22], [0.86, 0.29, 0.19], [1.04, 0.25, 0.17], [1.25, 0.34, 0.20], [1.43, 0.39, 0.21], [1.55, 0.25, 0.17], [1.66, 0.17, 0.14]]
+	elif hero == 1:
+		# Deniz: daha ince bel, yumusak omuz hatti ve uzun ceket
+		profile = [[0.54, 0.23, 0.17], [0.66, 0.35, 0.22], [0.84, 0.27, 0.18], [1.04, 0.22, 0.16], [1.25, 0.30, 0.18], [1.43, 0.34, 0.19], [1.56, 0.23, 0.15], [1.66, 0.16, 0.13]]
+	else:
+		# Hikari: atletik govde, belirgin bel ve asimetrik tunik
+		profile = [[0.57, 0.22, 0.17], [0.69, 0.33, 0.21], [0.87, 0.28, 0.18], [1.05, 0.24, 0.16], [1.26, 0.32, 0.19], [1.44, 0.37, 0.20], [1.56, 0.24, 0.16], [1.66, 0.16, 0.13]]
+	_organic_body(profile, cloth)
+	_part(model, _capsule(0.12, 0.26), skin, Vector3(0, 1.70, 0))
 	_part(model, SphereMesh.new(), skin, Vector3(0, 2.12, 0)).scale = Vector3(0.43, 0.49, 0.38)
 	_part(model, SphereMesh.new(), hair, Vector3(0, 2.39, -0.015)).scale = Vector3(0.45, 0.32, 0.40)
+	if hero == 0:
+		# Alev'in yuksek at kuyrugu ve sivri on tutamlari
+		var pony := _part(model, _capsule(0.16, 0.72), hair.darkened(0.12), Vector3(0.0, 2.57, 0.32))
+		pony.rotation.x = -0.75
+		var tie := _part(model, SphereMesh.new(), power, Vector3(0.0, 2.45, 0.25))
+		tie.scale = Vector3(0.13, 0.10, 0.12)
+	elif hero == 1:
+		# Deniz'in uzun, dalgali saclari
+		for side in [-1.0, 1.0]:
+			var long_lock := _part(model, _capsule(0.11, 0.95), hair, Vector3(side * 0.34, 1.91, 0.02))
+			long_lock.rotation.z = side * -0.10
+	else:
+		# Hikari'nin kisa katli saci ve iki yukari tutami
+		for side in [-1.0, 1.0]:
+			var tuft := _part(model, _capsule(0.10, 0.46), hair.lightened(0.10), Vector3(side * 0.22, 2.60, -0.02))
+			tuft.rotation.z = side * 0.55
 	for i in range(5):
 		var lock := _part(model, _capsule(0.085, 0.48), hair, Vector3(-0.30 + i * 0.15, 2.34, -0.28))
 		lock.rotation.z = -0.45 + i * 0.20
@@ -169,10 +237,23 @@ func _build_model() -> void:
 	for side in [-1.0, 1.0]:
 		var shoulder := _part(model, SphereMesh.new(), power, Vector3(side * 0.34, 1.42, 0))
 		shoulder.scale = Vector3(0.19, 0.16, 0.20)
-	left_arm = _joint(Vector3(-0.39, 1.38, 0), 0.115, 0.62, cloth)
-	right_arm = _joint(Vector3(0.39, 1.38, 0), 0.115, 0.62, cloth)
-	left_leg = _joint(Vector3(-0.16, 0.68, 0), 0.14, 0.70, Color(0.12, 0.15, 0.22))
-	right_leg = _joint(Vector3(0.16, 0.68, 0), 0.14, 0.70, Color(0.12, 0.15, 0.22))
+	# Kollarin ve bacaklarin ana hacimleri konik, organik formlu meshlerle kurulur.
+	left_arm = Node3D.new()
+	left_arm.position = Vector3(-0.39, 1.38, 0)
+	model.add_child(left_arm)
+	_part(left_arm, _tapered_limb(0.095, 0.14, 0.66), cloth, Vector3(0, -0.31, 0))
+	right_arm = Node3D.new()
+	right_arm.position = Vector3(0.39, 1.38, 0)
+	model.add_child(right_arm)
+	_part(right_arm, _tapered_limb(0.095, 0.14, 0.66), cloth, Vector3(0, -0.31, 0))
+	left_leg = Node3D.new()
+	left_leg.position = Vector3(-0.16, 0.68, 0)
+	model.add_child(left_leg)
+	_part(left_leg, _tapered_limb(0.105, 0.16, 0.72), Color(0.12, 0.15, 0.22), Vector3(0, -0.34, 0))
+	right_leg = Node3D.new()
+	right_leg.position = Vector3(0.16, 0.68, 0)
+	model.add_child(right_leg)
+	_part(right_leg, _tapered_limb(0.105, 0.16, 0.72), Color(0.12, 0.15, 0.22), Vector3(0, -0.34, 0))
 	for side in [-1.0, 1.0]:
 		var boot := _part(model, _capsule(0.15, 0.28), Color(0.10, 0.12, 0.18), Vector3(side * 0.16, 0.12, 0.08))
 		boot.rotation.x = PI / 2.0

@@ -22,11 +22,11 @@ func _ready() -> void:
 	col.position.y = 1.25
 	add_child(col)
 
-	shell_mat = _mat(Color(0.11, 0.07, 0.2), 0.32, 0.65)
+	shell_mat = _mat(Color(0.10, 0.075, 0.13), 0.48, 0.38)
 	glow_mat = _mat(Color(1.0, 0.16, 0.035), 0.25, 0.1)
 	glow_mat.emission_enabled = true
 	glow_mat.emission = Color(1.0, 0.08, 0.01)
-	glow_mat.emission_energy_multiplier = 2.8
+	glow_mat.emission_energy_multiplier = 1.8
 	var dark := _mat(Color(0.025, 0.018, 0.04), 0.5, 0.25)
 
 	body = Node3D.new()
@@ -35,6 +35,42 @@ func _ready() -> void:
 	_sphere(Vector3(0, 1.3, -0.52), Vector3(0.7, 0.66, 0.62), shell_mat)
 	_sphere(Vector3(0, 1.56, -0.86), Vector3(0.55, 0.5, 0.52), shell_mat)
 	_sphere(Vector3(0, 1.25, -1.22), Vector3(0.42, 0.25, 0.3), dark)
+	# Rigides peau, plaques organiques et details de visage
+	var hide_mat := _mat(Color(0.20, 0.12, 0.16), 0.82, 0.05)
+	var bone_mat := _mat(Color(0.38, 0.32, 0.29), 0.72, 0.12)
+	var eye_socket := _mat(Color(0.018, 0.012, 0.025), 0.9, 0.0)
+	for side in [-1.0, 1.0]:
+		_sphere(Vector3(side * 0.29, 1.68, -1.245), Vector3(0.17, 0.14, 0.10), eye_socket)
+		_sphere(Vector3(side * 0.29, 1.68, -1.33), Vector3(0.065, 0.055, 0.035), glow_mat)
+		_sphere(Vector3(side * 0.29, 1.70, -1.36), Vector3(0.018, 0.035, 0.012), Color.WHITE)
+		_cone(Vector3(side * 0.18, 1.42, -1.38), Vector3(side * 0.04, -0.32, -0.12), 0.08, 0.34, bone_mat)
+		# Grube barkowe i kolce zroznicowanej wielkosci
+		_sphere(Vector3(side * 0.69, 1.47, -0.15), Vector3(0.30, 0.24, 0.38), hide_mat)
+		_cone(Vector3(side * 0.78, 1.69, -0.12), Vector3(side * 0.35, 0.45, 0.05), 0.16, 0.62, shell_mat)
+		_sphere(Vector3(side * 0.72, 1.10, 0.52), Vector3(0.18, 0.28, 0.22), hide_mat)
+	# Szczeka i nierowne kly
+	_sphere(Vector3(0, 1.12, -1.30), Vector3(0.34, 0.16, 0.34), hide_mat)
+	for tooth in range(5):
+		var tx := -0.25 + float(tooth) * 0.125
+		_cone(Vector3(tx, 1.12, -1.53), Vector3(0, -0.18, -0.12), 0.035, 0.16, bone_mat)
+	# Pancerne segmenty wzdluz grzbietu
+	for plate in range(6):
+		var z_plate := 0.68 - float(plate) * 0.34
+		var ridge := _sphere(Vector3(0, 1.78 + sin(float(plate) * 0.5) * 0.06, z_plate), Vector3(0.30, 0.20, 0.28), hide_mat)
+		ridge.rotation.z = 0.10 if plate % 2 == 0 else -0.10
+		_cone(Vector3(0, 1.93, z_plate), Vector3(0, 0.55, 0.18), 0.13, 0.42, bone_mat)
+	# Her bacaga eklem ve dis plaka ekleyerek silueti guclendir
+	for side in [-1.0, 1.0]:
+		for front in [-1.0, 1.0]:
+			var z_joint := -0.58 if front < 0.0 else 0.62
+			_sphere(Vector3(side * 0.55, 0.56, z_joint), Vector3(0.22, 0.20, 0.24), hide_mat)
+			_sphere(Vector3(side * 0.55, 0.28, z_joint - 0.15), Vector3(0.24, 0.12, 0.28), bone_mat)
+	# Kemerli, bolumlu kuyruk
+	for ring in range(5):
+		var ring_z := 0.98 + float(ring) * 0.30
+		var ring_size := 0.29 - float(ring) * 0.035
+		_sphere(Vector3(0, 0.95 - float(ring) * 0.08, ring_z), Vector3(ring_size, ring_size * 0.85, ring_size), hide_mat)
+
 
 	for side in [-1.0, 1.0]:
 		_sphere(Vector3(side * 0.29, 1.68, -1.28), Vector3(0.11, 0.09, 0.07), glow_mat)

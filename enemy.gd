@@ -42,7 +42,7 @@ func _ready() -> void:
 	for side in [-1.0, 1.0]:
 		_sphere(Vector3(side * 0.29, 1.68, -1.245), Vector3(0.17, 0.14, 0.10), eye_socket)
 		_sphere(Vector3(side * 0.29, 1.68, -1.33), Vector3(0.065, 0.055, 0.035), glow_mat)
-		_sphere(Vector3(side * 0.29, 1.70, -1.36), Vector3(0.018, 0.035, 0.012), Color.WHITE)
+		_sphere(Vector3(side * 0.29, 1.70, -1.36), Vector3(0.018, 0.035, 0.012), _mat(Color.WHITE, 0.3, 0.0))
 		_cone(Vector3(side * 0.18, 1.42, -1.38), Vector3(side * 0.04, -0.32, -0.12), 0.08, 0.34, bone_mat)
 		# Grube barkowe i kolce zroznicowanej wielkosci
 		_sphere(Vector3(side * 0.69, 1.47, -0.15), Vector3(0.30, 0.24, 0.38), hide_mat)
@@ -103,7 +103,7 @@ func _mat(color: Color, rough: float, metal: float) -> StandardMaterial3D:
 	m.metallic = metal
 	return m
 
-func _sphere(pos: Vector3, size: Vector3, material: Material) -> void:
+func _sphere(pos: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
 	var mesh := SphereMesh.new()
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
@@ -111,6 +111,7 @@ func _sphere(pos: Vector3, size: Vector3, material: Material) -> void:
 	node.position = pos
 	node.scale = size
 	body.add_child(node)
+	return node
 
 func _capsule(pos: Vector3, size: Vector3, material: Material) -> void:
 	var node := MeshInstance3D.new()

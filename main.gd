@@ -6,6 +6,8 @@ var enemy: CharacterBody3D
 var hud: Label
 var bars: Array[ProgressBar] = []
 var minimap: Control
+var party_buttons: Array[Button] = []
+var party_panel: PanelContainer
 
 func _ready() -> void:
 	_sky_and_light()
@@ -141,12 +143,80 @@ func _hud() -> void:
 		bars.append(bar)
 	var help := Label.new()
 	help.position = Vector2(30, 20)
-	help.text = "WASD hareket | SPACE zipla | SHIFT atil | SOL TIK kombo\nE beceri | Q ulti | TAB kilitlen | 1-2 karakter | ESC fare"
+	help.text = "WASD hareket | SPACE zipla | SHIFT atil | SOL TIK kombo\nE element becerisi | Q ulti | TAB hedef kilidi | ESC fare"
 	layer.add_child(help)
+	_party_ui(layer)
 	minimap = Control.new()
 	minimap.position = Vector2(1420, 20)
 	minimap.draw.connect(_draw_map)
 	layer.add_child(minimap)
+
+
+func _party_ui(layer: CanvasLayer) -> void:
+	party_panel = PanelContainer.new()
+	party_panel.position = Vector2(1330, 250)
+	party_panel.custom_minimum_size = Vector2(230, 310)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.035, 0.055, 0.09, 0.82)
+	panel_style.border_color = Color(0.78, 0.72, 0.55, 0.8)
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(16)
+	panel_style.content_margin_left = 12
+	panel_style.content_margin_right = 12
+	panel_style.content_margin_top = 12
+	panel_style.content_margin_bottom = 12
+	party_panel.add_theme_stylebox_override("panel", panel_style)
+	layer.add_child(party_panel)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 10)
+	party_panel.add_child(stack)
+	var heading := Label.new()
+	heading.text = "✦  MACERACILAR"
+	heading.add_theme_font_size_override("font_size", 18)
+	heading.add_theme_color_override("font_color", Color(0.95, 0.87, 0.68))
+	stack.add_child(heading)
+	var sub := Label.new()
+	sub.text = "Karakterini seç"
+	sub.add_theme_font_size_override("font_size", 12)
+	sub.add_theme_color_override("font_color", Color(0.68, 0.73, 0.82))
+	stack.add_child(sub)
+	var names := ["✧   ALEV  ·  ATEŞ", "❖   DENİZ  ·  SU", "✦   HIKARI  ·  RÜZGÂR"]
+	var colors := [Color(0.95, 0.30, 0.16), Color(0.25, 0.65, 1.0), Color(0.35, 0.85, 0.55)]
+	for i in range(names.size()):
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(195, 66)
+		button.text = names[i]
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.add_theme_font_size_override("font_size", 14)
+		button.add_theme_color_override("font_color", Color(0.95, 0.96, 1.0))
+		var normal := StyleBoxFlat.new()
+		normal.bg_color = Color(0.10, 0.13, 0.19, 0.95)
+		normal.border_color = colors[i].darkened(0.25)
+		normal.set_border_width_all(1)
+		normal.set_corner_radius_all(10)
+		normal.content_margin_left = 10
+		var hover := normal.duplicate()
+		hover.bg_color = colors[i].darkened(0.68)
+		button.add_theme_stylebox_override("normal", normal)
+		button.add_theme_stylebox_override("hover", hover)
+		button.pressed.connect(_select_party_member.bind(i))
+		stack.add_child(button)
+		party_buttons.append(button)
+	_refresh_party_ui()
+
+func _select_party_member(index: int) -> void:
+	player.call("switch_hero", index)
+	_refresh_party_ui()
+
+func _refresh_party_ui() -> void:
+	for i in range(party_buttons.size()):
+		var button := party_buttons[i]
+		if i == int(player.get("hero")):
+			button.text = ["✧   ALEV  ·  ATEŞ   ✓", "❖   DENİZ  ·  SU   ✓", "✦   HIKARI  ·  RÜZGÂR   ✓"][i]
+			button.modulate = Color(1.0, 0.94, 0.78)
+		else:
+			button.text = ["✧   ALEV  ·  ATEŞ", "❖   DENİZ  ·  SU", "✦   HIKARI  ·  RÜZGÂR"][i]
+			button.modulate = Color(0.72, 0.78, 0.88)
 
 func _draw_map() -> void:
 	var c := Vector2(80, 80)
@@ -163,3 +233,4 @@ func _process(_delta: float) -> void:
 	var wait: float = player.get("skill_wait")
 	hud.text = "%s   |   E: %.1f sn   |   Q: %d%%   (alt kirmizi: dusman)" % [player.call("hero_name"), maxf(wait, 0.0), int(values[2])]
 	minimap.queue_redraw()
+	_refresh_party_ui()

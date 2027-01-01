@@ -36,10 +36,6 @@ func height(x: float, z: float) -> float:
 func _pbr(color: Color, rough: float, uv: float) -> StandardMaterial3D:
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.03
-	var normal := NoiseTexture2D.new()
-	normal.noise = noise
-	normal.seamless = true
-	normal.as_normal_map = true
 	var shade := Gradient.new()
 	shade.set_color(0, Color(0.7, 0.7, 0.7))
 	shade.set_color(1, Color.WHITE)
@@ -52,8 +48,6 @@ func _pbr(color: Color, rough: float, uv: float) -> StandardMaterial3D:
 	mat.albedo_texture = albedo
 	mat.roughness = rough
 	mat.roughness_texture = albedo
-	mat.normal_enabled = true
-	mat.normal_texture = normal
 	mat.uv1_scale = Vector3(uv, uv, uv)
 	return mat
 
@@ -101,9 +95,13 @@ func _terrain() -> void:
 			for k in [i, i + 1, i + n + 1, i + 1, i + n + 2, i + n + 1]:
 				st.add_index(k)
 	st.generate_normals()
-	st.generate_tangents()
-	var ground := _mesh(st.commit(), _pbr(Color(0.25, 0.42, 0.18), 0.95, 30.0), Vector3.ZERO)
-	ground.create_trimesh_collision()
+	var terrain_mesh := st.commit()
+	if terrain_mesh == null:
+		push_error("NOVARA terrain mesh could not be generated.")
+		return
+	var ground := _mesh(terrain_mesh, _pbr(Color(0.25, 0.42, 0.18), 0.95, 30.0), Vector3.ZERO)
+	if is_instance_valid(ground) and ground.mesh != null:
+		ground.create_trimesh_collision()
 
 func _scatter() -> void:
 	var rng := RandomNumberGenerator.new()

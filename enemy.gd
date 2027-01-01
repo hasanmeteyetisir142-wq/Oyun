@@ -13,7 +13,6 @@ var body: Node3D
 var shell_mat: StandardMaterial3D
 var glow_mat: StandardMaterial3D
 var bone_mat: StandardMaterial3D
-var bone_mat: StandardMaterial3D
 var anim_time := 0.0
 
 func _ready() -> void:

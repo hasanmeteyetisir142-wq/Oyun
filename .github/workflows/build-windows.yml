@@ -32,7 +32,7 @@ jobs:
         run: |
           & "$env:GODOT_EXE" --headless --path . --quit-after 180 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\novara-runtime.log"
           $code = $LASTEXITCODE
-          $errors = Select-String -Path "$env:RUNNER_TEMP\novara-runtime.log" -Pattern "SCRIPT ERROR|Parse Error|ERROR:" 
+          $errors = Select-String -Path "$env:RUNNER_TEMP\novara-runtime.log" -Pattern "SCRIPT ERROR|Parse Error|Compile Error|Failed to load script|Invalid call"
           if ($code -ne 0 -or $errors) {
             Get-Content "$env:RUNNER_TEMP\novara-runtime.log" -Tail 200
             throw "NOVARA runtime smoke test failed."

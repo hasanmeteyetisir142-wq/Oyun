@@ -102,6 +102,34 @@ func _ready() -> void:
 		var t := float(i)
 		_sphere(Vector3(0, 0.95 - t * 0.09, 0.9 + t * 0.32), Vector3(0.34 - t * 0.055, 0.3 - t * 0.05, 0.38), shell_mat)
 	_cone(Vector3(0, 0.6, 2.05), Vector3(0, 0.2, 0.5), 0.2, 0.58, glow_mat)
+	_build_variant_features()
+
+func _build_variant_features() -> void:
+	# Each creature gets a distinct silhouette and elemental details.
+	match variant:
+		0: # Ember brute: crown horns and molten shoulder vents.
+			for side in [-1.0, 1.0]:
+				_cone(Vector3(side * 0.48, 2.0, -0.65), Vector3(side * 0.18, 0.9, -0.15), 0.24, 1.0, glow_mat)
+				_sphere(Vector3(side * 0.82, 1.55, -0.1), Vector3(0.2, 0.16, 0.2), glow_mat)
+			for i in range(3):
+				_cone(Vector3(0, 1.98, 0.35 + i * 0.24), Vector3(0, 0.8, 0.2), 0.18, 0.62, shell_mat)
+		1: # Tide stalker: swept fins and a luminous dorsal ridge.
+			for side in [-1.0, 1.0]:
+				var fin := _sphere(Vector3(side * 0.88, 1.35, 0.15), Vector3(0.12, 0.48, 0.72), glow_mat)
+				fin.rotation.z = side * -0.35
+			for i in range(5):
+				_sphere(Vector3(0, 1.9, 0.55 - i * 0.28), Vector3(0.11, 0.12, 0.22), glow_mat)
+		2: # Gale hunter: branching antlers and narrow wind blades.
+			for side in [-1.0, 1.0]:
+				_cone(Vector3(side * 0.38, 1.95, -0.55), Vector3(side * 0.65, 1.0, 0.0), 0.14, 1.05, bone_mat)
+				_cone(Vector3(side * 0.72, 2.45, -0.55), Vector3(side * 0.35, 0.65, 0.0), 0.10, 0.7, glow_mat)
+				var blade := _sphere(Vector3(side * 0.95, 1.4, 0.1), Vector3(0.08, 0.38, 0.8), glow_mat)
+				blade.rotation.z = side * 0.3
+		3: # Rift guardian: extra asymmetric horns and crystal growths.
+			_cone(Vector3(-0.42, 2.05, -0.62), Vector3(-0.5, 0.9, -0.1), 0.22, 1.1, shell_mat)
+			_cone(Vector3(0.45, 1.95, -0.62), Vector3(0.65, 0.8, 0.1), 0.18, 0.9, glow_mat)
+			for side in [-1.0, 1.0]:
+				_sphere(Vector3(side * 0.82, 1.25, -0.45), Vector3(0.14, 0.34, 0.18), glow_mat)
 
 func _mat(color: Color, rough: float, metal: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

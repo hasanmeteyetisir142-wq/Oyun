@@ -1,46 +1,101 @@
 extends CharacterBody3D
+
 var target: CharacterBody3D
 var hp := 100.0
 var home := Vector3.ZERO
 var wait := 1.0
 var windup := 0.0
 var stun := 0.0
-var body: MeshInstance3D
-var mat: StandardMaterial3D
+var body: Node3D
+var shell_mat: StandardMaterial3D
+var glow_mat: StandardMaterial3D
+var anim_time := 0.0
 
 func _ready() -> void:
 	add_to_group("enemies")
 	home = position
 	var shape := CapsuleShape3D.new()
-	shape.radius = 0.6
-	shape.height = 2.2
+	shape.radius = 0.82
+	shape.height = 2.8
 	var col := CollisionShape3D.new()
 	col.shape = shape
-	col.position.y = 1.1
+	col.position.y = 1.25
 	add_child(col)
-	mat = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.28, 0.12, 0.38)
-	mat.roughness = 0.4
-	mat.metallic = 0.5
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.6
-	mesh.height = 2.2
-	mesh.material = mat
-	body = MeshInstance3D.new()
-	body.mesh = mesh
-	body.position.y = 1.1
+
+	shell_mat = _mat(Color(0.11, 0.07, 0.2), 0.32, 0.65)
+	glow_mat = _mat(Color(1.0, 0.16, 0.035), 0.25, 0.1)
+	glow_mat.emission_enabled = true
+	glow_mat.emission = Color(1.0, 0.08, 0.01)
+	glow_mat.emission_energy_multiplier = 2.8
+	var dark := _mat(Color(0.025, 0.018, 0.04), 0.5, 0.25)
+
+	body = Node3D.new()
 	add_child(body)
-	var orb := SphereMesh.new()
-	orb.radius = 0.16
-	orb.height = 0.32
-	var glow := StandardMaterial3D.new()
-	glow.emission_enabled = true
-	glow.emission = Color(1.0, 0.2, 0.1)
-	orb.material = glow
-	var eye := MeshInstance3D.new()
-	eye.mesh = orb
-	eye.position = Vector3(0, 0.5, -0.55)
-	body.add_child(eye)
+	_sphere(Vector3(0, 1.1, 0.05), Vector3(0.86, 0.72, 1.05), shell_mat)
+	_sphere(Vector3(0, 1.3, -0.52), Vector3(0.7, 0.66, 0.62), shell_mat)
+	_sphere(Vector3(0, 1.56, -0.86), Vector3(0.55, 0.5, 0.52), shell_mat)
+	_sphere(Vector3(0, 1.25, -1.22), Vector3(0.42, 0.25, 0.3), dark)
+
+	for side in [-1.0, 1.0]:
+		_sphere(Vector3(side * 0.29, 1.68, -1.28), Vector3(0.11, 0.09, 0.07), glow_mat)
+		_cone(Vector3(side * 0.39, 2.0, -0.78), Vector3(side * 0.12, 0.65, 0), 0.2, 0.7, shell_mat)
+		_cone(Vector3(side * 0.72, 1.55, -0.28), Vector3(side * 0.5, 0.18, 0), 0.17, 0.48, shell_mat)
+		_sphere(Vector3(side * 0.48, 1.23, -0.76), Vector3(0.09, 0.22, 0.13), glow_mat)
+
+	for i in range(4):
+		var z := 0.5 - float(i) * 0.38
+		_cone(Vector3(0, 1.78, z), Vector3(0, 0.7, 0.25), 0.22, 0.58, shell_mat)
+		_sphere(Vector3(0, 1.58, z - 0.12), Vector3(0.07, 0.11, 0.2), glow_mat)
+
+	for side in [-1.0, 1.0]:
+		for front in [-1.0, 1.0]:
+			var z_pos := -0.58 if front < 0.0 else 0.62
+			_capsule(Vector3(side * 0.55, 0.62, z_pos), Vector3(0.25, 0.58, 0.25), shell_mat)
+			_sphere(Vector3(side * 0.55, 0.2, z_pos - 0.15), Vector3(0.29, 0.17, 0.34), dark)
+			for claw in range(3):
+				_cone(Vector3(side * 0.55 + (float(claw) - 1.0) * 0.14, 0.12, z_pos - 0.38), Vector3(0, -0.15, -0.3), 0.07, 0.28, glow_mat)
+
+	for i in range(4):
+		var t := float(i)
+		_sphere(Vector3(0, 0.95 - t * 0.09, 0.9 + t * 0.32), Vector3(0.34 - t * 0.055, 0.3 - t * 0.05, 0.38), shell_mat)
+	_cone(Vector3(0, 0.6, 2.05), Vector3(0, 0.2, 0.5), 0.2, 0.58, glow_mat)
+
+func _mat(color: Color, rough: float, metal: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = rough
+	m.metallic = metal
+	return m
+
+func _sphere(pos: Vector3, size: Vector3, material: Material) -> void:
+	var mesh := SphereMesh.new()
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = material
+	node.position = pos
+	node.scale = size
+	body.add_child(node)
+
+func _capsule(pos: Vector3, size: Vector3, material: Material) -> void:
+	var node := MeshInstance3D.new()
+	node.mesh = CapsuleMesh.new()
+	node.material_override = material
+	node.position = pos
+	node.scale = size * 1.5
+	body.add_child(node)
+
+func _cone(pos: Vector3, direction: Vector3, radius: float, height: float, material: Material) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.015
+	mesh.bottom_radius = radius
+	mesh.height = height
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = material
+	node.position = pos
+	node.look_at(pos + direction.normalized(), Vector3.UP)
+	node.rotate_object_local(Vector3.RIGHT, -PI / 2.0)
+	body.add_child(node)
 
 func take_hit(damage: float, from: Vector3) -> void:
 	hp -= damage
@@ -62,6 +117,7 @@ func take_hit(damage: float, from: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	if not visible:
 		return
+	anim_time += delta
 	wait -= delta
 	stun -= delta
 	var to := target.global_position - global_position
@@ -81,8 +137,11 @@ func _physics_process(delta: float) -> void:
 		elif flat.length() < 25.0:
 			velocity.x = flat.normalized().x * 3.0
 			velocity.z = flat.normalized().z * 3.0
-	body.scale = Vector3.ONE * (1.2 if windup > 0.0 else 1.0)
-	mat.albedo_color = Color(0.9, 0.2, 0.15) if windup > 0.0 else Color(0.28, 0.12, 0.38)
+
+	body.position.y = 0.04 + sin(anim_time * 5.0) * (0.05 if flat.length() > 2.5 else 0.02)
+	body.scale = Vector3.ONE * (1.12 if windup > 0.0 else 1.0)
+	glow_mat.emission_energy_multiplier = 4.5 if windup > 0.0 else 2.8
+	shell_mat.albedo_color = Color(0.24, 0.07, 0.12) if windup > 0.0 else Color(0.11, 0.07, 0.2)
 	if not is_on_floor():
 		velocity.y -= 22.0 * delta
 	move_and_slide()

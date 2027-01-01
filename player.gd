@@ -94,15 +94,37 @@ func _build_model() -> void:
 		model.queue_free()
 	model = Node3D.new()
 	add_child(model)
-	body = null
-	var scene := load("res://Female.glb") as PackedScene
-	if scene:
-		body = scene.instantiate() as Node3D
-		body.rotation.y = PI
-		model.add_child(body)
+	body = Node3D.new()
+	model.add_child(body)
 	anim = null
-	if body:
-		_setup_animations()
+	var hair: Color = HEROES[hero]["hair"]
+	var cloth: Color = HEROES[hero]["cloth"]
+	var power: Color = HEROES[hero]["power"]
+	var skin := Color(0.94, 0.72, 0.61)
+	var dark := cloth.darkened(0.55)
+	# Procedural full-body hero fallback: head, torso, sleeves, legs, boots and hair.
+	_part(body, _capsule(0.34, 0.78), cloth, Vector3(0, 1.02, 0))
+	_part(body, _capsule(0.22, 0.66), skin, Vector3(0, 1.77, 0))
+	_part(body, _capsule(0.25, 0.38), skin, Vector3(0, 2.28, 0))
+	_part(body, _capsule(0.29, 0.32), hair, Vector3(0, 2.48, 0.02))
+	_part(body, _capsule(0.13, 0.48), hair, Vector3(-0.23, 2.12, 0.03))
+	_part(body, _capsule(0.13, 0.48), hair, Vector3(0.23, 2.12, 0.03))
+	for side in [-1.0, 1.0]:
+		var arm_node := Node3D.new()
+		arm_node.position = Vector3(side * 0.42, 1.35, 0)
+		body.add_child(arm_node)
+		_part(arm_node, _capsule(0.12, 0.62), cloth, Vector3(0, -0.28, 0))
+		_part(arm_node, _capsule(0.10, 0.20), skin, Vector3(0, -0.66, 0))
+		var leg_node := Node3D.new()
+		leg_node.position = Vector3(side * 0.17, 0.62, 0)
+		body.add_child(leg_node)
+		_part(leg_node, _capsule(0.15, 0.68), dark, Vector3(0, -0.28, 0))
+		_part(leg_node, _capsule(0.16, 0.22), power, Vector3(0, -0.66, -0.04))
+	# Elemental shoulder accents and a distinct back ornament.
+	_part(body, SphereMesh.new(), power, Vector3(-0.34, 1.55, -0.02)).scale = Vector3(0.18, 0.18, 0.18)
+	_part(body, SphereMesh.new(), power, Vector3(0.34, 1.55, -0.02)).scale = Vector3(0.18, 0.18, 0.18)
+	var ornament := _part(body, _capsule(0.08, 0.62), power, Vector3(0, 1.25, 0.27))
+	ornament.rotation.x = PI / 2.0
 
 func _setup_animations() -> void:
 	var found := body.find_children("*", "Skeleton3D", true, false)

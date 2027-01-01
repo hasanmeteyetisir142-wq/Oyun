@@ -126,6 +126,27 @@ func _build_model() -> void:
 	var ornament := _part(body, _capsule(0.08, 0.62), power, Vector3(0, 1.25, 0.27))
 	ornament.rotation.x = PI / 2.0
 
+
+func _build_fallback_model() -> void:
+	# Self-contained stylized hero so the game remains playable without optional GLB files.
+	var palette: Dictionary = HEROES[hero]
+	var cloth: Color = palette["cloth"]
+	var hair: Color = palette["hair"]
+	var power: Color = palette["power"]
+	body = Node3D.new()
+	model.add_child(body)
+	_part(body, _capsule(0.34, 0.92), cloth, Vector3(0, 1.02, 0))
+	_part(body, SphereMesh.new(), Color(0.94, 0.78, 0.66), Vector3(0, 1.82, 0))
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.43
+	hair_mesh.height = 0.85
+	_part(body, hair_mesh, hair, Vector3(0, 2.02, 0.05))
+	_part(body, _capsule(0.11, 0.82), cloth.darkened(0.12), Vector3(-0.43, 1.05, 0))
+	_part(body, _capsule(0.11, 0.82), cloth.darkened(0.12), Vector3(0.43, 1.05, 0))
+	_part(body, _capsule(0.14, 0.9), cloth, Vector3(-0.18, 0.38, 0))
+	_part(body, _capsule(0.14, 0.9), cloth, Vector3(0.18, 0.38, 0))
+	_part(body, _capsule(0.045, 0.75), power, Vector3(0.52, 1.12, -0.08))
+
 func _setup_animations() -> void:
 	var found := body.find_children("*", "Skeleton3D", true, false)
 	if found.is_empty():

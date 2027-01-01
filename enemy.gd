@@ -12,6 +12,7 @@ var stun := 0.0
 var body: Node3D
 var shell_mat: StandardMaterial3D
 var glow_mat: StandardMaterial3D
+var bone_mat: StandardMaterial3D
 var anim_time := 0.0
 
 func _ready() -> void:
@@ -44,7 +45,7 @@ func _ready() -> void:
 	_sphere(Vector3(0, 1.25, -1.22), Vector3(0.42, 0.25, 0.3), dark)
 	# Rigides peau, plaques organiques et details de visage
 	var hide_mat := _mat(Color(0.20, 0.12, 0.16), 0.82, 0.05)
-	var bone_mat := _mat(Color(0.38, 0.32, 0.29), 0.72, 0.12)
+	bone_mat = _mat(Color(0.38, 0.32, 0.29), 0.72, 0.12)
 	var eye_socket := _mat(Color(0.018, 0.012, 0.025), 0.9, 0.0)
 	for side in [-1.0, 1.0]:
 		_sphere(Vector3(side * 0.29, 1.68, -1.245), Vector3(0.17, 0.14, 0.10), eye_socket)

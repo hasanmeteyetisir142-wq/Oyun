@@ -237,7 +237,7 @@ func _draw_map() -> void:
 		minimap.draw_circle(c + (Vector2(d.x, d.z) * 3.0).limit_length(74), 6, Color.RED)
 
 func _process(_delta: float) -> void:
-	var enemy_hp := enemy.get("hp") if is_instance_valid(enemy) else 0.0
+	var enemy_hp: float = float(enemy.get("hp")) if is_instance_valid(enemy) else 0.0
 	var values := [player.get("hp"), player.get("stamina"), player.get("energy"), enemy_hp]
 	for i in range(4):
 		bars[i].value = values[i]
